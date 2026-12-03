@@ -335,7 +335,7 @@ func TestWorkbenchDeckAndClarifySessionHelpers(t *testing.T) {
 	if captureClarifySessionID(`{"session_id":" abc "}`) != "abc" || captureClarifySessionID("bad") != "" {
 		t.Fatal("session capture")
 	}
-	if !strings.Contains(clarifyResumeTurnPrompt("", "", 0), "继续澄清") || !isClarifyProtocolObject(map[string]any{"ready": true}) || isClarifyProtocolObject("x") {
+	if !strings.Contains(clarifyResumeTurnPrompt("", "", 0), "Continue clarification") || !isClarifyProtocolObject(map[string]any{"ready": true}) || isClarifyProtocolObject("x") {
 		t.Fatal("clarify protocol helpers")
 	}
 	for msg, want := range map[string]string{

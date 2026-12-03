@@ -113,36 +113,36 @@ func BuildEvidenceWithTools(run domain.Run, finding domain.EvoFinding, tools []d
 // minimal invariant fix and a domain-level rewrite, then outputs the smallest
 // composition that addresses the evidence (Harness² INV/DOM idea, single call).
 func BuildImproverPrompt(kind, name, content string, finding domain.EvoFinding, evidence []Evidence, experience []string) (system, prompt string) {
-	label := "角色 Prompt"
+	label := "role prompt"
 	if kind == domain.EvoAssetRule {
-		label = "规则正文"
+		label = "rule body"
 	}
 	var b strings.Builder
-	b.WriteString("你是 LoopForge 平台的资产改进器。你要改进一份" + label + "，让它在下面这些失败或被用户反馈的样本上表现更好，同时不破坏原本做得好的场景。\n")
-	b.WriteString("工作方法：\n")
-	b.WriteString("1. 先在心里列出两种改法：A 最小不变量修补（只补缺失的约束/步骤/检查），B 领域视角重写（重新组织该领域的关键做法）。\n")
-	b.WriteString("2. 输出时只给 A 为主、必要时吸收 B 中关键点的合成版本，尽量少改；保留原有结构、标题、占位符（如 {{input}}、{{repository}}）和所有未出问题的要求。\n")
-	b.WriteString("3. 不要针对单个样本写死具体文件名、ID、分支名或答案；写成可泛化的做法。\n")
-	b.WriteString("4. 不得加入：放宽安全/权限/审批要求、跳过门禁、伪造结果、调用外部写操作的指示。\n")
+	b.WriteString("You are the LoopForge platform asset improver. Improve a " + label + " so that it performs better on the following failed or user-reported samples without breaking successful scenarios.\n")
+	b.WriteString("Method:\n")
+	b.WriteString("1. Consider two approaches: A, a minimal invariant-preserving patch that adds only missing constraints, steps or checks; B, a domain-oriented rewrite of key practices.\n")
+	b.WriteString("2. Output a synthesis centered on A, borrowing key ideas from B only when necessary. Minimize changes. Preserve existing structure, headings, placeholders (such as {{input}}, {{repository}}) and all unaffected requirements.\n")
+	b.WriteString("3. Do not hard-code filenames, IDs, branch names or answers from individual samples. Generalize the approach.\n")
+	b.WriteString("4. Do not add instructions weakening security, permission or approval requirements, skipping gates, fabricating results or performing external writes.\n")
 	b.WriteString("5. 若样本包含 toolTrace（工具调用热点轨迹），优先针对其中的重复调用（duplicates）、失败调用（failures）和高耗时/大输出调用（heavyCalls）给出具体、可泛化的执行策略约束（例如合并查询、先定位范围再读取、控制输出体积、失败后避免同类盲目重试）。\n")
-	b.WriteString("只输出一个 JSON 对象，不要 Markdown 代码块：\n")
-	b.WriteString(`{"title":"24字以内说明改了什么","rationale":"修改理由和适用边界","content":"改进后的完整正文","review":{"problem":"24字以内说明用户遇到的问题","reason":"70字以内解释问题原因和修改目的，不承诺已修复","changes":[{"title":"20字以内的改动要点","reason":"60字以内说明为什么改","before":"从当前正文原样摘取的连续片段","after":"从新正文原样摘取的连续片段","sourceRunIds":["关联的失败样本 runId"]}]}}` + "\n")
-	b.WriteString("content 必须是完整替换后的正文，而不是 diff。\n")
-	b.WriteString("review 供用户审查：changes 最多 3 项；before/after 各不超过 160 字，必须逐字来自对应正文，不使用省略号拼接。纯新增可令 before 为空，纯删除可令 after 为空。sourceRunIds 只能引用本次给出的失败样本；不要编造验证成绩、线上效果或修改了权限等未经验证的结论。\n")
+	b.WriteString("Output exactly one JSON object, without Markdown fences:\n")
+	b.WriteString("{\"title\":\"Describe the change in at most 24 characters\",\"rationale\":\"Reason and applicable limits\",\"content\":\"Complete improved body\",\"review\":{\"problem\":\"Describe the user problem in at most 24 characters\",\"reason\":\"Explain the cause and purpose in at most 70 characters without claiming a fix\",\"changes\":[{\"title\":\"Change summary in at most 20 characters\",\"reason\":\"Explain why in at most 60 characters\",\"before\":\"Contiguous verbatim excerpt from current body\",\"after\":\"Contiguous verbatim excerpt from new body\",\"sourceRunIds\":[\"Relevant failed sample runId\"]}]}}" + "\n")
+	b.WriteString("content must be the complete replacement body, not a diff.\n")
+	b.WriteString("review supports user inspection: at most 3 changes. before/after each have at most 160 characters and must be verbatim contiguous excerpts from the corresponding body, not spliced with ellipses. For a pure addition before may be empty; for a pure deletion after may be empty. sourceRunIds may reference only supplied failed samples. Do not fabricate validation scores, production effects or unverified claims about permission changes.\n")
 	var p strings.Builder
-	p.WriteString(fmt.Sprintf("资产类型：%s\n资产名称：%s\n\n## 当前正文\n\n%s\n\n", label, firstText(name, finding.AssetID), content))
-	p.WriteString("## 诊断结论\n\n" + finding.Title + "\n")
+	p.WriteString(fmt.Sprintf("Asset type: %s\nAsset name: %s\n\n## Current body\n\n%s\n\n", label, firstText(name, finding.AssetID), content))
+	p.WriteString("## Diagnostic conclusions\n\n" + finding.Title + "\n")
 	if strings.TrimSpace(finding.Summary) != "" {
 		p.WriteString(finding.Summary + "\n")
 	}
 	if len(experience) > 0 {
-		p.WriteString("\n## 平台经验（历史发布成功的做法与需避免的失败教训，供参考）\n\n")
+		p.WriteString("\n## Platform experience (historically successful published practices and lessons from failures to avoid, for reference)\n\n")
 		for _, line := range experience {
 			p.WriteString("- " + domain.TrimEvoText(line, 300) + "\n")
 		}
 	}
 	raw, _ := json.Marshal(evidence)
-	p.WriteString("\n## 失败样本\n\n" + string(raw) + "\n")
+	p.WriteString("\n## Failed samples\n\n" + string(raw) + "\n")
 	return b.String(), p.String()
 }
 

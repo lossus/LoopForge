@@ -62,7 +62,7 @@ func (h *spacesHandlers) artifact(c *gin.Context) {
 	}
 	current, found := h.repo.SpaceArtifact(room.ID, c.Param("artifactId"))
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "产物不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Artifact not found"})
 		return
 	}
 	switch c.Request.Method {
@@ -90,7 +90,7 @@ func (h *spacesHandlers) artifact(c *gin.Context) {
 
 func (h *spacesHandlers) writeArtifact(c *gin.Context, room domain.ChatRoom, base domain.SpaceArtifact, req spaceArtifactRequest, baseVersion int, announce bool) {
 	if !spaceArtifactFormats[req.Format] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "format 只能是 markdown、html、json、text 或图片"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "format must be markdown, html, json, text or an image"})
 		return
 	}
 	userID, author := h.rooms.roomActor(c)
@@ -112,9 +112,9 @@ func (h *spacesHandlers) writeArtifact(c *gin.Context, room domain.ChatRoom, bas
 		return
 	}
 	if announce {
-		verb := "发布了"
+		verb := "published"
 		if saved.Version > 1 {
-			verb = "更新了"
+			verb = "updated"
 		}
 		_, _ = h.post(room, domain.ChatMessage{UserID: userID, Author: author, Kind: domain.ChatKindArtifact, ArtifactID: saved.ID, ArtifactVersion: saved.Version, Body: fmt.Sprintf("%s「%s」v%d", verb, saved.Title, saved.Version)})
 	}
@@ -134,12 +134,12 @@ func (h *spacesHandlers) artifactRevisions(c *gin.Context) {
 	if v := c.Param("version"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "version 无效"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid version"})
 			return
 		}
 		item, ok := h.repo.SpaceArtifactRevision(room.ID, id, n)
 		if !ok {
-			c.JSON(http.StatusNotFound, gin.H{"error": "版本不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Version not found"})
 			return
 		}
 		c.JSON(http.StatusOK, item)
@@ -165,7 +165,7 @@ func (h *spacesHandlers) artifactRaw(c *gin.Context) {
 		}
 	}
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "产物不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Artifact not found"})
 		return
 	}
 	c.Header("Cache-Control", "no-store")
@@ -173,7 +173,7 @@ func (h *spacesHandlers) artifactRaw(c *gin.Context) {
 	if mime, ok := map[string]string{"png": "image/png", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}[item.Format]; ok {
 		raw, err := decodeArtifactImage(item.Body)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "图片内容无法读取"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Image content could not be read"})
 			return
 		}
 		c.Header("Content-Security-Policy", "default-src 'none'; img-src 'self'; frame-ancestors 'self'")
@@ -209,7 +209,7 @@ func decodeArtifactImage(body string) ([]byte, error) {
 		raw, err = base64.RawStdEncoding.DecodeString(s)
 	}
 	if err != nil || len(raw) == 0 {
-		return nil, fmt.Errorf("图片内容无法读取")
+		return nil, fmt.Errorf("Image content could not be read")
 	}
 	return raw, nil
 }
@@ -242,7 +242,7 @@ func looksLikeLocalPath(s string) bool {
 // something the user can see.
 func (h *agentToolGateway) publishWorkbenchArtifact(session *AgentToolSession, raw json.RawMessage) (map[string]any, error) {
 	if session == nil || session.Mode != AgentToolAssistant || strings.TrimSpace(session.SpaceID) == "" || session.terminalToolsOnly() {
-		return mcpToolTextResult("当前会话不能发布产物", true), nil
+		return mcpToolTextResult("The current conversation cannot publish artifacts", true), nil
 	}
 	var args struct {
 		Title       string `json:"title"`
@@ -254,35 +254,35 @@ func (h *agentToolGateway) publishWorkbenchArtifact(session *AgentToolSession, r
 		ImageBase64 string `json:"imageBase64"`
 	}
 	if err := json.Unmarshal(raw, &args); err != nil {
-		return mcpToolTextResult("参数不是 JSON", true), nil
+		return mcpToolTextResult("Arguments are not JSON", true), nil
 	}
 	room, ok := h.repo.Room(session.SpaceID)
 	if !ok || room.ProjectID != session.ProjectID {
-		return mcpToolTextResult("当前会话不存在，不能发布", true), nil
+		return mcpToolTextResult("The current conversation does not exist; publication is unavailable", true), nil
 	}
 	title := strings.TrimSpace(args.Title)
 	if title == "" {
-		return mcpToolTextResult("需要标题", true), nil
+		return mcpToolTextResult("A title is required", true), nil
 	}
 	body, format, kind := args.Body, strings.TrimSpace(args.Format), strings.TrimSpace(args.Kind)
 	if strings.TrimSpace(args.ImageBase64) != "" {
 		img, err := decodeArtifactImage(args.ImageBase64)
 		if err != nil {
-			return mcpToolTextResult("imageBase64 不是有效的 png、jpeg、gif 或 webp", true), nil
+			return mcpToolTextResult("imageBase64 is not a valid png, jpeg, gif or webp image", true), nil
 		}
 		if len(img) > 700<<10 {
-			return mcpToolTextResult("图片不能超过 700 KB，侧边栏才能直接打开", true), nil
+			return mcpToolTextResult("Images must not exceed 700 KB for direct opening in the sidebar", true), nil
 		}
 		sniffed := sniffImageFormat(img)
 		if sniffed == "" {
-			return mcpToolTextResult("只接受 png、jpeg、gif 或 webp", true), nil
+			return mcpToolTextResult("Only png, jpeg, gif and webp are accepted", true), nil
 		}
 		body, format = base64.StdEncoding.EncodeToString(img), sniffed
 		if kind == "" {
 			kind = "file"
 		}
 	} else if looksLikeLocalPath(body) && strings.TrimSpace(args.URL) == "" {
-		return mcpToolTextResult("不要提交本机路径。把 HTML、Markdown 或图片内容本身传进来。", true), nil
+		return mcpToolTextResult("Do not submit local paths. Supply the HTML, Markdown or image content itself.", true), nil
 	}
 	if kind == "" {
 		if strings.TrimSpace(args.URL) != "" && strings.TrimSpace(body) == "" {
@@ -302,7 +302,7 @@ func (h *agentToolGateway) publishWorkbenchArtifact(session *AgentToolSession, r
 		}
 	}
 	if !spaceArtifactFormats[format] {
-		return mcpToolTextResult("format 只能是 markdown、html、json、text 或图片", true), nil
+		return mcpToolTextResult("format must be markdown, html, json, text or an image", true), nil
 	}
 	author := strings.TrimSpace(session.User.ChineseName)
 	if author == "" {
@@ -328,12 +328,12 @@ func (h *agentToolGateway) publishWorkbenchArtifact(session *AgentToolSession, r
 	_ = h.repo.PutMessage(domain.ChatMessage{
 		ID: newChatID("msg"), RoomID: room.ID, UserID: session.UserID, Author: spaceAIAuthor,
 		Kind: domain.ChatKindArtifact, ArtifactID: saved.ID, ArtifactVersion: saved.Version,
-		Body: fmt.Sprintf("发布了「%s」", saved.Title), CreatedAt: now,
+		Body: fmt.Sprintf("Published \"%s\"", saved.Title), CreatedAt: now,
 	})
 	room.UpdatedAt = now
 	_ = h.repo.PutRoom(room)
 	preview := "/api/spaces/" + room.ID + "/artifacts/" + saved.ID + "/raw"
-	text := fmt.Sprintf("已发布到当前会话，用户可以在侧边栏打开。\n标题：%s\n类型：%s\n预览：%s\n回复里只提标题，不要再给本机路径。", saved.Title, saved.Kind, preview)
+	text := fmt.Sprintf("Published to the current conversation; the user can open it in the sidebar.\nTitle: %s\nType: %s\nPreview: %s\nMention only the title in the reply, not the local file path.", saved.Title, saved.Kind, preview)
 	return mcpToolTextResult(text, false), nil
 }
 
@@ -349,8 +349,8 @@ func publishArtifactDescriptor(s *AgentToolSession, workspace bool) agentToolDes
 	props := map[string]any{"title": map[string]any{"type": "string"}}
 	var parts []string
 	if workspace {
-		props["path"] = map[string]any{"type": "string", "description": "工作区里的文本文件，相对工作区根目录"}
-		parts = append(parts, "传 path 把工作区里的文本文件（HTML demo、Markdown/文本报告、JSON、CSV 等，单个不超过 1MB）附在本轮回复里：HTML 在产物栏以沙箱方式可交互预览，其他文件可查看和下载。每轮最多 4 个；同名文件以最新内容为准，改完文件后重新发布即可。工作区地址只在工作区存活时能在侧栏「浏览器」页签打开，要让用户留存的文件就用它发布")
+		props["path"] = map[string]any{"type": "string", "description": "Text file in the workspace, relative to the workspace root"}
+		parts = append(parts, "Use path to attach a workspace text file (HTML demo, Markdown/text report, JSON, CSV, etc., up to 1MB per file) to this reply. HTML has an interactive sandboxed preview in the artifacts panel; other files can be viewed and downloaded. At most 4 files per turn; the latest content replaces an attachment of the same name, so publish again after editing. Workspace addresses open in the sidebar Browser tab only while the workspace exists; publish files that the user should retain.")
 	}
 	if space {
 		props["kind"] = map[string]any{"type": "string", "enum": []string{"doc", "prototype", "api", "diff", "report", "ppt", "browser", "file"}}
@@ -358,10 +358,10 @@ func publishArtifactDescriptor(s *AgentToolSession, workspace bool) agentToolDes
 		for _, key := range []string{"body", "url", "summary", "imageBase64"} {
 			props[key] = map[string]any{"type": "string"}
 		}
-		parts = append(parts, "不传 path 时把页面、PPT、图片或文档内容发布到当前会话侧边栏，用户看不到服务器磁盘路径：prototype+html 是可交互页面；ppt+markdown 用 --- 分页；图片传 imageBase64；browser 传 https url")
+		parts = append(parts, "Without path, publish page, PowerPoint, image or document content to the current conversation sidebar. The user does not see server disk paths. prototype+html is interactive; ppt+markdown separates slides with ---; supply images via imageBase64; browser uses an HTTPS url.")
 	}
 	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "additionalProperties": false})
-	return agentToolDescriptor{Name: "workbench_publish_artifact", Description: "把产物交给用户。" + strings.Join(parts, "。") + "。", InputSchema: schema, Kind: "workbench"}
+	return agentToolDescriptor{Name: "workbench_publish_artifact", Description: "Deliver artifacts to the user. " + strings.Join(parts, "。") + "。", InputSchema: schema, Kind: "workbench"}
 }
 
 // publishArtifact routes workbench_publish_artifact: a path attaches a
@@ -375,7 +375,7 @@ func (h *agentToolGateway) publishArtifact(ctx context.Context, session *AgentTo
 		return h.publishWorkbenchArtifact(session, raw)
 	}
 	if session == nil || session.RuntimeMode != domain.AssistantModeWorkspace || session.workspaceRun() == "" {
-		return mcpToolTextResult("path 只能在已打开的工作区里使用；先用 workbench_workspace_open 打开工作区", true), nil
+		return mcpToolTextResult("path is available only in an open workspace. First open a workspace with workbench_workspace_open.", true), nil
 	}
 	text, err := h.callMainBotWorkspace(ctx, session, workspaceAttachInternal, map[string]any{"path": args.Path})
 	if err != nil {

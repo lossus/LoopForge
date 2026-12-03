@@ -189,7 +189,7 @@ func TestUnfinishedTurnNoteForResumedSession(t *testing.T) {
 		{Role: "user", Content: "看 CI"},
 	}
 	note := assistantUnfinishedTurnNote(messages)
-	for _, want := range []string{"用户：查失败节点", "生成已停止", "runs_get", "看了 zg"} {
+	for _, want := range []string{"User: 查失败节点", "生成已停止", "runs_get", "看了 zg"} {
 		if !strings.Contains(note, want) {
 			t.Fatalf("note misses %q: %s", want, note)
 		}
@@ -201,7 +201,7 @@ func TestUnfinishedTurnNoteForResumedSession(t *testing.T) {
 		t.Fatal("a finished previous turn needs no note")
 	}
 	prompt := assistantPromptMessages(messages)
-	if prompt[3].Unfinished != "" || !strings.Contains(prompt[3].Content, "未完成") || prompt[3].Activity != nil {
+	if prompt[3].Unfinished != "" || !strings.Contains(prompt[3].Content, "This reply did not complete") || prompt[3].Activity != nil {
 		t.Fatalf("prompt message: %+v", prompt[3])
 	}
 }

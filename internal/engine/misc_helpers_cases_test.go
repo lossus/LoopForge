@@ -489,12 +489,12 @@ func TestPromptObservabilityAlignAndResumeRemainingBranches(t *testing.T) {
 		Nodes: map[string]*domain.NodeRun{"review": {Feedback: "fix"}},
 	}
 	prompt := applyPromptPlaceholders(nil, domain.WorkflowDefinition{ID: "issue-flow"}, node, role, run)
-	if !strings.Contains(prompt, "https://ci/current") || !strings.Contains(prompt, "人工补充上下文") {
+	if !strings.Contains(prompt, "https://ci/current") || !strings.Contains(prompt, "Operator-supplied context") {
 		t.Fatalf("prompt=%q", prompt)
 	}
 	run.Repository.PipelineURLPattern = ""
 	run.Repository.PipelineProjectID, run.Repository.PipelineDefID = 12, 34
-	if prompt = applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run); !strings.Contains(prompt, "未配置 Pipeline") {
+	if prompt = applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run); !strings.Contains(prompt, "No pipeline configured") {
 		t.Fatalf("pipeline prompt=%q", prompt)
 	}
 	continued := domain.Run{

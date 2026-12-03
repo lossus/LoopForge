@@ -40,10 +40,10 @@ func assistantProposalSchema() map[string]any {
 		"type":                 "object",
 		"additionalProperties": false,
 		"required":             []string{"reason", "timing"},
-		"description":          "走 LOOP 的建议：用户没 @ LOOP、也没点名要走 LOOP 或完整流程，是你自己决定交给 LOOP（绑定 LOOP 新建需求的 issues_save、issues_dispatch、runs_start）时必填；用户明确要求时不填",
+		"description":          "Proposal to use a LOOP: required when the user has not mentioned a LOOP with @ or explicitly requested a LOOP or complete workflow, and you decide to delegate through issues_save (with workflow binding), issues_dispatch or runs_start. Omit when the user explicitly requested it.",
 		"properties": map[string]any{
-			"reason": map[string]any{"type": "string", "description": "一句话说明为什么这件事走 LOOP 更合适"},
-			"timing": map[string]any{"type": "string", "enum": []string{assistantProposalStart, assistantProposalEnd}, "description": "start：整件事走 LOOP、你还没开始做；end：你已做完自己的部分，这是可选的后续工作"},
+			"reason": map[string]any{"type": "string", "description": "Explain in one sentence why using a LOOP is more appropriate for this task."},
+			"timing": map[string]any{"type": "string", "enum": []string{assistantProposalStart, assistantProposalEnd}, "description": "start: delegate the whole task to a LOOP before starting it yourself; end: your own work is complete and this is optional follow-up work."},
 		},
 	}
 }
@@ -76,10 +76,10 @@ func validateAssistantProposal(d *assistantDraft) error {
 	d.Proposal.Reason = truncateRunes(strings.TrimSpace(d.Proposal.Reason), assistantProposalReasonMax)
 	d.Proposal.Timing = strings.TrimSpace(d.Proposal.Timing)
 	if d.Proposal.Timing != assistantProposalStart && d.Proposal.Timing != assistantProposalEnd {
-		return fmt.Errorf("proposal.timing 只能是 start 或 end")
+		return fmt.Errorf("proposal.timing must be start or end")
 	}
 	if d.Proposal.Reason == "" {
-		return fmt.Errorf("proposal.reason 不能为空，用一句话说明为什么走 LOOP 更合适")
+		return fmt.Errorf("proposal.reason is required; explain in one sentence why using a LOOP is more appropriate")
 	}
 	return nil
 }
@@ -158,9 +158,9 @@ func proposalHistory(messages []assistantMessage) assistantProposalHistory {
 
 func assistantProposalLabel(d assistantDraft) string {
 	if d.Tool == "issues_dispatch" {
-		return "派发需求 " + assistantProposalTarget(d) + " 的 LOOP"
+		return "Dispatch requirement " + assistantProposalTarget(d) + " using its LOOP"
 	}
-	return "启动 LOOP " + assistantProposalTarget(d)
+	return "Start LOOP " + assistantProposalTarget(d)
 }
 
 // delegationContext tells Main Bot when to hand work to a role or a LOOP on
@@ -192,23 +192,23 @@ func delegationContext(req *assistantRequest, prefs domain.AssistantPreferences,
 		return b.String()
 	}
 	if mode == AssistantApprovalAssisted {
-		b.WriteString("## 交给 LOOP 的审批方式\n")
-		b.WriteString("当前是帮我批准：你自己决定走 LOOP 时直接调用写入工具（需求还没建时用绑定 LOOP 的 issues_save，已存在时用 issues_dispatch），由独立 AI 审查这件事是否该走 LOOP 并直接裁决，无需提交草稿卡片；若被拒绝，按拒绝原因调整或直接自己处理。\n")
+		b.WriteString("## Approval for LOOP delegation\n")
+		b.WriteString("Assisted approval mode: when you decide to use a LOOP, call the write tool directly (issues_save with a LOOP binding for a new requirement, issues_dispatch for an existing one). An independent AI reviewer decides whether the LOOP is appropriate and directly allows or denies it. Do not submit a draft card. If denied, adapt to the reason or handle the task yourself.\n")
 		return b.String()
 	}
-	b.WriteString("## 交给 LOOP 前先征得同意\n")
+	b.WriteString("## Obtain consent before delegating to a LOOP\n")
 	b.WriteString(assistantProposalRules)
 	history := proposalHistory(req.Messages)
 	if history.Muted {
-		b.WriteString("用户已在本会话关闭 LOOP 建议：不要再提交任何带 proposal 的草稿，自己完成用户的请求。\n")
+		b.WriteString("The user disabled LOOP suggestions in this conversation. Do not submit any more drafts containing proposal. Complete the user's request yourself.\n")
 	} else if len(history.Declined) > 0 {
 		labels := make([]string, 0, len(history.Declined))
 		for _, label := range history.Declined {
 			labels = append(labels, label)
 		}
-		b.WriteString("用户在本会话拒绝过这些建议，不要再提：" + strings.Join(labels, "、") + "。\n")
+		b.WriteString("The user previously rejected these suggestions in this conversation; do not suggest them again: " + strings.Join(labels, "、") + "。\n")
 		if history.DeclinedEnd {
-			b.WriteString("用户在本会话拒绝过 timing=end 的后续建议：不要再提任何 timing=end 建议。\n")
+			b.WriteString("The user rejected timing=end follow-up proposals in this conversation. Do not suggest any more timing=end proposals.\n")
 		}
 	}
 	return b.String()
@@ -220,25 +220,19 @@ func assistantInstructionsContext(prefs domain.AssistantPreferences) string {
 	if text == "" {
 		return ""
 	}
-	return "## 用户给你的自定义规则\n以下是用户在「AI 助手」设置里写的规则，在不违反平台规则和审批模式的前提下照做：\n" + text + "\n"
+	return "## User's custom instructions\nThe following rules come from the user's AI Assistant settings. Follow them within the platform rules and approval mode:\n" + text + "\n"
 }
 
 const (
-	assistantDelegationHeading   = "## 自己做、用技能，还是交给角色或 LOOP\n"
-	assistantDelegationSelf      = "- 默认自己做：问答、解释、只读查询、小范围改动，以及用户说了“你来做”“直接改”的事。\n"
-	assistantDelegationSkill     = "- 技能：任务和某个技能的描述对得上时，先用 Skill 工具加载它，照它的说明做；加载技能不需要用户确认。\n"
-	assistantDelegationRole      = "- 派角色：用户要的整件事就是某个角色的本职（如独立评审、整套测试），且工作量不小；你这轮改了代码，改动碰到资金/积分、并发、鉴权权限、数据迁移或对外接口这类出错代价高的地方，需要评审或测试角色独立复核；有几块互不依赖的工作可以并行。符合时直接用 Agent 工具派给对应的子 Agent，不用征求同意；派发前用一句话告诉用户交给了谁、为什么。\n"
-	assistantDelegationRoleCheck = "- 收尾检查：回复前看一眼——这轮改了上面说的高风险代码、项目里又有评审或测试角色时，先用 Agent 工具派它独立复核（prompt 写清仓库、改动文件和要重点复核的点），核对它的结论后一起汇报；否则照常回复。\n"
-	assistantDelegationSOP       = "- 走 LOOP：用户提的是一条要落到仓库的新需求或新功能（不是修 bug、不是小改动），且项目里有用途对得上的 LOOP；用户说“推进/交付/做这个需求”就属于这种。动手实现前先交给 LOOP，不要自己做完再说。\n"
-	assistantDelegationSOPAuto   = "当前是完全权限：走 LOOP 时直接调用写入工具（需求还没建时用绑定 LOOP 的 issues_save，已存在时用 issues_dispatch），在回复里说明交给了哪个 LOOP、为什么。\n"
+	assistantDelegationHeading   = "## Work directly, use a skill, or delegate to a role or LOOP\n"
+	assistantDelegationSelf      = "- Work directly by default: questions, explanations, read-only queries, small changes and tasks the user asks you to do yourself or change directly.\n"
+	assistantDelegationSkill     = "- Skills: if a task matches a skill description, load it with the Skill tool and follow its instructions. Loading a skill does not require user confirmation.\n"
+	assistantDelegationRole      = "- Delegate to a role when the whole task matches its responsibility (such as independent review or a full test suite) and is substantial; when your code changes affect high-risk areas such as money/credits, concurrency, authentication/authorization, migrations or external interfaces and need independent review or testing; or when independent work can run in parallel. In these cases use the Agent tool to dispatch to an appropriate sub-agent without asking for consent. First tell the user in one sentence which role will handle it and why.\n"
+	assistantDelegationRoleCheck = "- Final check: before replying, if you changed the high-risk code described above and the project has review or test roles, dispatch an independent review using the Agent tool (specify repository, changed files and review focus in prompt). Check its conclusions and report them with your own results. Otherwise reply normally.\n"
+	assistantDelegationSOP       = "- Use a LOOP when the user requests a new repository requirement or feature (not a bug fix or minor change) and the project has a matching LOOP. Requests to advance, deliver or implement such a requirement fall into this category. Delegate before implementing rather than finishing the work yourself first.\n"
+	assistantDelegationSOPAuto   = "Full-access mode: use the write tools directly for LOOP delegation (issues_save with workflow binding for a new requirement, issues_dispatch for an existing one). Explain which LOOP was selected and why in your reply.\n"
 
-	assistantProposalRules = `用户没 @ LOOP、也没点名要走 LOOP 或完整流程时，你自己决定交给 LOOP 的事是建议，要在 drafts 里提交并带 proposal={reason, timing}：需求还没建时提交绑定 LOOP 的 issues_save（body 带 workflowId），这张卡就是建议；需求已存在时提交 issues_dispatch。用户接受后，后续派发就是用户要的操作，不再带 proposal。
-- 只说“推进”“交付”“实现这个需求”不算点名。
-- timing=start：整件事就该走 LOOP、自己做不划算。只做判断所需的少量只读查询，然后立刻提交，不要先做半天再问。确认时限由卡片展示，message 里不要提。
-- timing=end：先把自己能做的做完并在 message 里汇报，再把可选的后续 LOOP 作为建议提交；用户不点也不影响本轮交付。
-- 不要在做到一半时提交建议；每轮最多一个；问答、只读查询和小改动不建议。
-- 用户拒绝 timing=start 的建议时，下一轮由你自己完成。
-`
+	assistantProposalRules = "When the user has not mentioned a LOOP with @ or explicitly requested a LOOP or full workflow, your own decision to delegate is a proposal. Submit a draft with proposal={reason, timing}. For a new requirement, use issues_save with workflowId in body; the card itself is the proposal. For an existing requirement, submit issues_dispatch. After the user accepts, subsequent dispatch is explicitly requested and needs no proposal.\n- Asking to advance, deliver or implement a requirement does not by itself name a LOOP.\n- timing=start: the entire task belongs in a LOOP rather than being performed directly. Make only the few read-only queries needed for that decision, then submit immediately. Do not do half the work first. The card displays its confirmation deadline; do not mention it in message.\n- timing=end: complete your own work first and report it in message. Then submit an optional follow-up LOOP proposal. The user declining it must not affect the current delivery.\n- Do not submit a proposal midway through the task. At most one per turn. Do not propose for questions, read-only queries or minor changes.\n- If a timing=start proposal is rejected, perform the task yourself in the next turn.\n"
 )
 
 // vetProposalDrafts makes Main Bot ask before a LOOP the user did not ask

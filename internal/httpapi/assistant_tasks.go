@@ -415,19 +415,19 @@ func (h *assistantHandlers) readScheduledTurn(user domain.User, task *assistantT
 }
 
 func scheduledAssistantPrompt(task assistantTask, mode assistantExecMode) string {
-	prefix := "这是当前项目「" + task.ProjectID + "」下的无人值守定时任务「" + task.Name + "」。直接调用当前项目和个人已安装的 MCP，以及 agentflow__* 平台工具，读写立即生效。issues_save 把需求 id 放在 body.id（也可同时放 path.id）。" +
-		"运行期间没有人回答问题或确认操作：不要向用户提问或等待确认，有歧义时按最合理、影响最小的理解执行并在汇报里写明假设；某项条件不满足时跳过该项并说明原因，继续处理其余项。" +
-		"除非提示词明确要求，不要为完成任务新建或修改沙箱、角色、LOOP、项目等平台配置。" +
-		"要查看、审查、合并 GitHub 的 PR 或关闭 Issue 时，先调用 workbench_workspace_open 进入工作区，直接用 gh（平台按主机提供令牌），其他 API 用 git credential fill 按主机取令牌；不要在输出里打印令牌。" +
-		"全部完成后用自然语言汇报结果。"
+	prefix := "This is an unattended scheduled task in project \"" + task.ProjectID + "\", named \"" + task.Name + "\". Call installed current-project and personal MCP tools and agentflow__* platform tools directly; reads and writes take effect immediately. In issues_save put the requirement id in body.id (optionally also path.id)." +
+		"No one is available during execution to answer questions or confirm operations. Do not ask the user or wait for confirmation. Resolve ambiguity using the most reasonable, least-impact interpretation and report assumptions. If a condition is unmet, skip that item, explain why and continue remaining items." +
+		"Unless the prompt explicitly requires it, do not create or modify sandboxes, roles, LOOPs, projects or other platform configuration to complete the task." +
+		"For GitHub PR inspection, review, merge or issue closure, first enter a workspace with workbench_workspace_open. Use gh directly with platform-provided host credentials, or git credential fill for other authorized APIs. Never print tokens in output." +
+		"After completing all tasks, report actual results in natural language."
 	if mode.DeferSOP {
-		prefix += " 不要调用 issues_dispatch、runs_start、schedule_jobs_run、schedule_jobs_save；需要派发 LOOP 时请单独创建触发任务。"
+		prefix += " Do not call issues_dispatch, runs_start, schedule_jobs_run or schedule_jobs_save. Create a separate trigger task if a LOOP must be dispatched."
 	} else {
-		prefix += " 与主页 AI 对话的完全权限模式使用相同的工具和执行权限；按提示词调用 LOOP、平台工具、工作区及浏览器工具完成任务。"
-		prefix += " 启动、派发或重试 LOOP 时直接调用平台工具并保留返回的运行 ID。需要等待 LOOP 结果时，用 agentflow__runs_wait，path.id 填派发结果的 runId（runs_start 返回 id）。" +
-			"只有 timedOut=true 才继续等待同一运行。收到终态（succeeded、failed、cancelled）或 waiting、paused 后结束等待并如实汇报，必要时用 runs_get 查看原因。"
+		prefix += " Use the same tools and execution permissions as full-access AI conversations on the home page. Follow the prompt using LOOP, platform, workspace and browser tools."
+		prefix += " For LOOP startup, dispatch or retry, call the platform tool directly and retain returned run IDs. If waiting for a LOOP result is required, use agentflow__runs_wait with path.id set to the dispatch result's runId (runs_start returns id)." +
+			"Continue waiting on the same run only when timedOut=true. Stop waiting on terminal states (succeeded, failed, cancelled) or waiting/paused and report actual status. Use runs_get for the reason if necessary."
 	}
-	return prefix + " 按下面的提示词原文执行。\n" + task.Prompt + domain.NotificationAIInstructions(task.Notifications)
+	return prefix + " Follow the original prompt below.\n" + task.Prompt + domain.NotificationAIInstructions(task.Notifications)
 }
 
 func normalizeAssistantTask(in assistantTask, existing assistantTask) (assistantTask, error) {

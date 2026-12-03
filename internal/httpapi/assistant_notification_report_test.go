@@ -82,7 +82,7 @@ func TestSOPReportUsesResponsibleUserAndMCPSubmission(t *testing.T) {
 		payload := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_notification_report","arguments":{"body":"最终验证通过 executor-key"}}}`
 		rec := httptest.NewRecorder()
 		g.ServeHTTP(rec, httptest.NewRequest("POST", "/internal/agent-tools/"+session.Token+"/mcp", strings.NewReader(payload)))
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "提交成功") {
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Report submitted successfully") {
 			t.Fatal(rec.Body.String())
 		}
 		if _, err := gateway.callTool(ctx, session, json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"重复"}}`)); err == nil {

@@ -330,7 +330,7 @@ func TestBuildEvidenceAndPrompt(t *testing.T) {
 		t.Fatalf("evidence: %+v", ev)
 	}
 	system, prompt := BuildImproverPrompt(domain.EvoAssetRule, "提交规范", "旧正文", finding, []Evidence{ev}, []string{"上次补充了自测清单"})
-	if !strings.Contains(system, "规则正文") || !strings.Contains(system, `"content"`) {
+	if !strings.Contains(system, "rule body") || !strings.Contains(system, `"content"`) {
 		t.Fatalf("system prompt: %s", system)
 	}
 	for _, want := range []string{"旧正文", "开发角色失败", "上次补充了自测清单", "编译失败"} {

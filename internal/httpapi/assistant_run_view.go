@@ -108,28 +108,28 @@ type assistantCredentialRule struct {
 var assistantCredentialRules = append([]assistantCredentialRule{
 	{"executors", "执行器", regexp.MustCompile(`配置至少一个 CLI 的凭据|选择已配置个人凭据的执行器`), "", []string{"在个人配置中添加要使用的执行器，再重试"}},
 	{"codexApiKey", "Codex API Key", regexp.MustCompile(`(?i)Codex[^。\n]{0,16}API Key`), "", []string{
-		"到 LoopForge「个人配置 → Codex API Key」填写 Key（及 Base URL）并保存，或把执行机器的认证方式切回本机登录",
-		"回到运行重试失败节点",
+		"In LoopForge Personal settings → Codex API Key, enter the key (and Base URL) and save, or switch the runner authentication method back to local login.",
+		"Return to the run and retry the failed node",
 	}},
 	{"claudeCodeApiKey", "Claude Code API Key", regexp.MustCompile(`(?i)Claude Code[^。\n]{0,16}API Key`), "", []string{
-		"到 LoopForge「个人配置 → Claude Code API Key」填写 Key（及 Base URL）并保存，或把执行机器的认证方式切回本机登录",
-		"回到运行重试失败节点",
+		"In LoopForge Personal settings → Claude Code API Key, enter the key (and Base URL) and save, or switch the runner authentication method back to local login.",
+		"Return to the run and retry the failed node",
 	}},
 	{"codeBuddyApiKey", "CodeBuddy API Key", regexp.MustCompile(`(?i)CodeBuddy[^。\n]{0,20}(API Key|Key|凭据)`), "https://www.codebuddy.ai/profile/keys", []string{
-		"确认 CodeBuddy 账号所在站点并在该站点创建 API Key：国际站 https://www.codebuddy.ai/profile/keys ，国内站 https://copilot.tencent.com/profile/ ，iOA https://tencent.sso.copilot.tencent.com/profile/keys",
-		"到 LoopForge「个人配置 → CodeBuddy API Key」选择同一网络环境，粘贴 Key 并保存；DeepSeek、OpenAI 等第三方模型的 Key 不能用作 CodeBuddy Key",
-		"回到运行重试失败节点",
+		"Verify the CodeBuddy account site and create an API key there: international https://www.codebuddy.ai/profile/keys, mainland China https://copilot.tencent.com/profile/, iOA https://tencent.sso.copilot.tencent.com/profile/keys",
+		"In LoopForge Personal settings → CodeBuddy API Key, select the matching network environment, paste the key and save. Third-party keys (DeepSeek, OpenAI, etc.) cannot be used as CodeBuddy keys.",
+		"Return to the run and retry the failed node",
 	}},
 	{"gitSshKey", "Git SSH 密钥", regexp.MustCompile(`Git SSH (密钥|私钥)`), "", []string{
-		"把公钥添加到代码托管账号，并按需授予仓库写权限",
-		"到 LoopForge「个人配置 → Git SSH 密钥」为该主机添加无口令私钥，同一主机的仓库自动共用",
-		"请管理员信任仓库的 SSH 主机，然后重试",
+		"Add the public key to the repository hosting account and grant repository write permission as needed.",
+		"In LoopForge Personal settings → Git SSH key, add a passphrase-free private key for this host. Repositories on the same host share it.",
+		"Ask an administrator to trust the repository SSH host, then retry.",
 	}},
 	{"gitToken", "GitHub Git Token", regexp.MustCompile(`(?i)Git Token|工蜂[^。\n]{0,12}令牌|could not read Username|Authentication failed|HTTP Basic: Access denied|terminal prompts disabled|requested URL returned error: 40[13]`), "https://github.com/settings/tokens", []string{
-		"打开 GitHub「Settings → Developer settings → Personal access tokens」新建令牌",
-		"为目标仓库授予 Contents 和 Pull requests 的读写权限，创建后立即复制 token",
-		"到 LoopForge「个人配置 → GitHub Git Token」粘贴，点「校验」，通过后自动保存",
-		"回到运行重试失败节点",
+		"Create a token in GitHub Settings → Developer settings → Personal access tokens.",
+		"Grant Contents and Pull requests read/write permissions for the target repository and copy the token immediately after creation.",
+		"Paste it in LoopForge Personal settings → GitHub Git Token, select Verify, and save automatically on successful validation.",
+		"Return to the run and retry the failed node",
 	}},
 }, agentCLICredentialRules()...)
 
@@ -154,7 +154,7 @@ func assistantCredentialProblem(text, owner string) *assistantCredentialFix {
 	}
 	for _, item := range assistantCredentialRules {
 		if item.rule.MatchString(text) {
-			return &assistantCredentialFix{Field: item.field, Label: item.label, Owner: owner, Settings: "个人配置 → " + item.label, HelpURL: item.help, Steps: item.steps}
+			return &assistantCredentialFix{Field: item.field, Label: item.label, Owner: owner, Settings: "Personal settings → " + item.label, HelpURL: item.help, Steps: item.steps}
 		}
 	}
 	return nil

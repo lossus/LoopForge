@@ -1036,14 +1036,14 @@ func (e *Engine) executeNode(ctx context.Context, runID string, wf domain.Workfl
 			if feedback != "" && feedback != gateMissingRetryMarker {
 				template := agent.Loop.FeedbackPrompt
 				if template == "" {
-					template = "上一轮未通过 Agent 门禁。请根据以下反馈在同一工作区内修正，只重做失败部分：\n{{feedback}}"
+					template = "The preceding iteration did not pass the Agent gate. Correct the problem in the same workspace using the feedback below; redo only the failed part:\n{{feedback}}"
 				}
 				prompt += "\n\n" + strings.ReplaceAll(template, "{{feedback}}", feedback)
 			}
 			if resumeSessionID != "" {
-				prompt = "请从刚才中断的位置继续执行。"
+				prompt = "Continue execution from the point where it was interrupted."
 				if resumeFeedback != "" {
-					prompt += "\n\n操作员补充了以下信息，请结合它继续：\n\n" + resumeFeedback
+					prompt += "\n\nThe operator supplied the following information. Continue using it:\n\n" + resumeFeedback
 				}
 			}
 			if requiresSubmit {

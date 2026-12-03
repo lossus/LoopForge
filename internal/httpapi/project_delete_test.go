@@ -113,12 +113,12 @@ func TestProjectDeleteArchivesAndRestores(t *testing.T) {
 
 func TestAssistantTurnContextNamesTheChatProject(t *testing.T) {
 	inProject := assistantTurnContext(assistantRequest{ProjectID: "skillhub"})
-	for _, want := range []string{"本对话属于项目 skillhub", "不要说没有选中项目", "不归属当前项目", "projects_delete", "提供完整仓库地址", "repositories_save"} {
+	for _, want := range []string{"This conversation belongs to project skillhub", "do not claim none is selected", "not subordinate to this one", "projects_delete", "provide the complete repository URL", "repositories_save"} {
 		if !strings.Contains(inProject, want) {
 			t.Errorf("project chat context missing %q", want)
 		}
 	}
-	if global := assistantTurnContext(assistantRequest{}); !strings.Contains(global, "没有绑定项目") || strings.Contains(global, "本对话属于项目") {
+	if global := assistantTurnContext(assistantRequest{}); !strings.Contains(global, "no bound project") || strings.Contains(global, "This conversation belongs to project") {
 		t.Errorf("global chat context = %q", global)
 	}
 }

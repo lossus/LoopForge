@@ -2064,11 +2064,11 @@ func TestRenderPromptSubstitutesRejectToAndSubject(t *testing.T) {
 	wf := domain.WorkflowDefinition{ID: "issue-fix-production"}
 	node := domain.WorkflowNode{ID: "review", RejectTo: "fix"}
 	got := renderPromptSpec(wf, node, "失败打回 {{rejectTo}}；主题={{subject}}", domain.Run{})
-	if !strings.Contains(got, "失败打回 fix") || !strings.Contains(got, "主题=本次 Issue") {
+	if !strings.Contains(got, "失败打回 fix") || !strings.Contains(got, "主题=Current Issue") {
 		t.Fatalf("placeholders not substituted: %s", got)
 	}
 	req := renderPromptSpec(domain.WorkflowDefinition{ID: "requirement-development-production"}, domain.WorkflowNode{RejectTo: "code"}, "打回 {{rejectTo}} {{subject}}", domain.Run{})
-	if !strings.Contains(req, "打回 code") || !strings.Contains(req, "本次需求") {
+	if !strings.Contains(req, "打回 code") || !strings.Contains(req, "Current requirement") {
 		t.Fatalf("requirement placeholders not substituted: %s", req)
 	}
 }
@@ -2166,12 +2166,12 @@ func TestRolePromptCompilesTaskbook(t *testing.T) {
 	}
 	run := domain.Run{Input: "每分钟最多 10 次", Repository: domain.RepositoryContext{RepositoryID: "repo", Name: "service", GongfengProjectID: "team/service", BaseBranch: "main"}, Nodes: map[string]*domain.NodeRun{"build": {Feedback: "补充边界用例"}}}
 	got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run)
-	for _, want := range []string{"# 节点任务书", "## 执行角色\n\n开发工程师", "## 任务说明\n\n实现登录限流", "每分钟最多 10 次", "service (team/service), 最新远端基线 main, 本次工作分支", "先修改实现", "change-report.json", "单测门禁必须通过", "仅修复失败项", "补充边界用例"} {
+	for _, want := range []string{"# Node task brief", "## Execution role\n\n开发工程师", "## Task description\n\n实现登录限流", "每分钟最多 10 次", "service (team/service), latest remote baseline main, current work branch", "先修改实现", "change-report.json", "单测门禁 must pass", "Fix failed items only", "补充边界用例"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("compiled taskbook does not contain %q:\n%s", want, got)
 		}
 	}
-	if got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, &domain.AgentDefinition{Name: "开发工程师"}, run); strings.Contains(got, "# 节点任务书") {
+	if got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, &domain.AgentDefinition{Name: "开发工程师"}, run); strings.Contains(got, "# Node task brief") {
 		t.Fatalf("a role without a prompt must not get an empty taskbook:\n%s", got)
 	}
 }

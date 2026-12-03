@@ -21,12 +21,12 @@ import (
 func BaselineAlignResolverAgent() domain.AgentDefinition {
 	return domain.AgentDefinition{
 		ID:          domain.BaselineAlignAgentID,
-		Name:        "基线对齐执行员",
+		Name:        "Baseline alignment resolver",
 		Version:     1,
 		ProjectID:   "platform",
 		Shared:      true,
-		Description: "全平台共用：把默认分支合入集成分支并解决冲突。不跑项目测试，不写修复报告，不发 MR。",
-		Prompt:      "你只做基线对齐，不是需求修复。\n1. 在当前工作分支执行 git fetch 并 merge 默认分支\n2. 逐块解决冲突，保留双方有效实现；拿不准时选对业务影响更小的一侧并在提交说明里写清\n3. git add 冲突文件并创建合并提交，提交说明列出冲突文件与取舍\n4. 不要 push，不要改默认分支，不要跑项目单测或 E2E，不要写 fix-plan.md / fix-report.md / review-report.md\n5. 结束后用几句话说明每个冲突文件的取舍即可",
+		Description: "Shared platform role: merge the default branch into the integration branch and resolve conflicts. Do not run project tests, write fix reports or open MRs.",
+		Prompt:      "Perform baseline alignment only, not requirement fixes.\n1. On the current work branch, execute git fetch and merge the default branch.\n2. Resolve conflicts individually, preserving valid implementations from both sides. If uncertain, select the lower-impact option and explain the choice in the commit message.\n3. git add conflict files and create the merge commit, listing conflict files and resolution choices in its message.\n4. Do not push, modify the default branch, run project unit tests or E2E, or write fix-plan.md / fix-report.md / review-report.md.\n5. Briefly summarize the choices for each conflict file.",
 	}
 }
 

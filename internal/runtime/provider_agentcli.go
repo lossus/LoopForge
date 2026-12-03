@@ -55,7 +55,7 @@ func AgentCLITaskPrompt(system, systemFile, task string) string {
 		return task
 	}
 	if len(system)+len(task) > maxArgvPromptBytes && systemFile != "" {
-		return "先完整阅读并严格遵守 `" + systemFile + "` 中的系统指令，然后完成下面的任务。\n\n" + task
+		return "Read and strictly follow all system instructions in `" + systemFile + "` before completing the task below.\n\n" + task
 	}
 	return "<system_instructions>\n" + system + "\n</system_instructions>\n\n" + task
 }
@@ -428,7 +428,7 @@ func WriteKimiConversationAgent(path, systemPrompt string, readOnly bool) error 
 	if readOnly {
 		denied = strings.Join(kimiChatDisallowedTools, ", ")
 	}
-	content := "---\nname: agentflow-chat\ndescription: LoopForge AI 对话\ndisallowedTools: [" + denied + "]\n---\n" + body + "\n"
+	content := "---\nname: agentflow-chat\ndescription: LoopForge AI conversation\ndisallowedTools: [" + denied + "]\n---\n" + body + "\n"
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}

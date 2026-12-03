@@ -217,7 +217,7 @@ func TestSharedNativeSessionOffersMentionedRolesAsSubagents(t *testing.T) {
 		t.Fatal("a role mention must stay in the Main Bot session")
 	}
 	agent, err := os.ReadFile(filepath.Join(assistantSharedSessionRoot(session.ID), "home", ".codebuddy", "agents", "role-dev.md"))
-	if err != nil || !strings.Contains(string(agent), "按 （运行时提供） 实现") {
+	if err != nil || !strings.Contains(string(agent), "按 (provided at runtime) 实现") {
 		t.Fatalf("role not offered as subagent: %s %v", agent, err)
 	}
 	if !strings.Contains(got[1].prompt(), "subagent_type=role-dev") {
@@ -434,7 +434,7 @@ func TestSharedNativeSessionReportsCacheReadFailure(t *testing.T) {
 	c, w := workbenchContext(a, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
 	got := w.Body.String()
-	if w.Code != 500 || len(calls()) > 0 || !strings.Contains(got, "CONVERSATION_STATE_ERROR") || !strings.Contains(got, "读取共享会话缓存") || !strings.Contains(got, "session.json") || !strings.Contains(got, "is a directory") || strings.Contains(got, root) {
+	if w.Code != 500 || len(calls()) > 0 || !strings.Contains(got, "CONVERSATION_STATE_ERROR") || !strings.Contains(got, "Read shared session cache") || !strings.Contains(got, "session.json") || !strings.Contains(got, "is a directory") || strings.Contains(got, root) {
 		t.Fatalf("cache read failure lost its specific cause: %d %s", w.Code, got)
 	}
 }

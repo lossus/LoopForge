@@ -75,7 +75,7 @@ func renderRoleAgentFile(item roleSubagent, workspace bool) string {
 	}
 	var b strings.Builder
 	b.WriteString("---\nname: " + roleSubagentName(role.ID) + "\n")
-	b.WriteString("description: " + quote("角色「"+role.Name+"」："+description) + "\n")
+	b.WriteString("description: " + quote("Role 「"+role.Name+"」："+description) + "\n")
 	// Submitting the reply ends Main Bot's whole turn with the subagent's
 	// text; a write that needs the user's confirmation goes back to Main Bot.
 	b.WriteString("disallowedTools:\n")
@@ -89,7 +89,7 @@ func renderRoleAgentFile(item roleSubagent, workspace bool) string {
 		}
 	}
 	b.WriteString("---\n")
-	b.WriteString("你是「" + role.Name + "」，由 Main Bot 派发来完成一项任务。按以下角色定义工作，完成后简要汇报做了什么、改了哪些文件、结果如何；做不到时如实说明原因。\n\n")
+	b.WriteString("You are 「" + role.Name + "」, assigned a task by Main Bot. Follow the role definition below. Briefly report what you did, changed files and results; state the reason if unable to complete it.\n\n")
 	b.WriteString(subagentChatNotes)
 	b.WriteString(subagentRolePrompt(role.Prompt) + subagentRules(item.Rules) + "\n")
 	// The body is rendered by the CLI on the control plane like a skill.
@@ -109,13 +109,7 @@ var subagentBlockedTools = []string{
 	"mcp__agentflow_session__workbench_workspace_open",
 }
 
-const subagentChatNotes = `## 在对话里工作
-
-- 这是对话里的派发，不是 LOOP 节点：以 Main Bot 交给你的任务为准。角色定义里要求的交付物文件照常写到工作区根目录下对应的路径（如 archive.md），你结束后平台会自动收集并展示给用户，不用再附加；只有 Main Bot 的任务明确说不要写文件时才不写。产物校验脚本、门禁命令和 {{…}} 输入输出是 LOOP 节点才有的，对话里不适用。
-- 当前是平台模式，CLI 在会话绑定机器的缓存目录内运行，不能在这里搜索或修改项目代码。需要读写代码或跑命令时请向 Main Bot 汇报，让它先打开工作区并交接模式，再派发编程任务。你不能打开或切换工作区（workbench_workspace_open 对你不可用），也不能切换运行模式。LOOP 执行中的文件只能由 Main Bot 查看。
-- 写操作被拒绝、提示需要用户确认或放入 drafts 时，不要自己提交回复或草稿：在汇报里写明要做的操作和完整参数，由 Main Bot 交给用户确认。
-
-`
+const subagentChatNotes = "## Work within the conversation\n\n- This is a conversation delegation, not a LOOP node. Follow the Main Bot's assigned task. Write required role deliverables to the corresponding workspace-root paths (e.g. archive.md). The platform collects and displays them when you finish, so no additional attachment is needed. Skip files only if Main Bot explicitly requests that. Artifact verification scripts, gate commands and {{…}} input/output apply to LOOP nodes, not conversations.\n- The current mode is platform mode. The CLI runs in the cache directory on the conversation's execution machine. Do not search or modify project source here. If code or commands are needed, report that to Main Bot so it can open the workspace, hand off and delegate the coding task again. You cannot open or switch workspaces (workbench_workspace_open is unavailable), or switch runtime modes. Only Main Bot may view files from a running LOOP.\n- If a write is denied, requires user confirmation or belongs in drafts, do not submit replies or drafts yourself. Report the intended operation with full arguments to Main Bot for user confirmation.\n\n"
 
 // labelRoleSubagent names the role an Agent dispatch runs as, so the UI shows
 // the role instead of its subagent type.
@@ -171,7 +165,7 @@ func subagentRules(rules []domain.RuleDefinition) string {
 // subagentRolePrompt shows a role's run brief to a chat subagent, where no
 // run is bound, so runtime placeholders such as {{input}} have no value.
 func subagentRolePrompt(prompt string) string {
-	return rolePromptPlaceholder.ReplaceAllString(strings.TrimSpace(prompt), "（运行时提供）")
+	return rolePromptPlaceholder.ReplaceAllString(strings.TrimSpace(prompt), "(provided at runtime)")
 }
 
 var rolePromptPlaceholder = regexp.MustCompile(`\{\{[^{}]+\}\}`)
@@ -338,7 +332,7 @@ func conversationRoleAgentFile(role roleSubagent, workspace bool) string {
 	if !workspace {
 		return body
 	}
-	body = strings.Replace(body, subagentChatNotes, "你和 Main Bot 在同一工作区，沙箱内的文件和命令直接执行；平台写入以及 git push、gh pr create 等写入外部系统的命令遵守当前审批模式。不能打开或切换工作区，不能切回平台模式；需要切换时向 Main Bot 汇报。\n", 1)
+	body = strings.Replace(body, subagentChatNotes, "You share Main Bot's workspace. Files and commands inside its sandbox execute directly. Platform writes and external writes such as git push and gh pr create obey the current approval mode. You cannot open or switch workspaces or return to platform mode; report the need to Main Bot.\n", 1)
 	body = strings.Replace(body, "  - mcp__agentflow_session__workbench_workspace_open\n", "  - mcp__agentflow_session__workbench_workspace_open\n  - mcp__agentflow_session__workbench_platform_mode\n", 1)
 	return body
 }

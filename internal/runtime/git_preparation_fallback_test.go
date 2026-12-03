@@ -71,7 +71,7 @@ func TestGitPreparationFallbackVerifiesTheFrozenCheckout(t *testing.T) {
 
 func TestGitPreparationFallbackPromptCarriesTheFailureAndFrozenRequirements(t *testing.T) {
 	text := GitPreparationFallbackPrompt([]domain.RepositoryContext{{CloneURL: "https://unfamiliar.example.org/team/code", WorkspaceDir: "code", BaseBranch: "release", WorkBranch: "feature/frozen", RequireExistingWorkBranch: true}}, "authentication mechanism is unsupported")
-	for _, required := range []string{"authentication mechanism is unsupported", "https://unfamiliar.example.org/team/code", "release", "feature/frozen", "git credential fill", "禁止打印", "以 fail 结束", "必须继续已有远端分支: true"} {
+	for _, required := range []string{"authentication mechanism is unsupported", "https://unfamiliar.example.org/team/code", "release", "feature/frozen", "git credential fill", "Never print", "finish with fail", "must continue existing remote branch: true"} {
 		if !strings.Contains(text, required) {
 			t.Fatalf("fallback omitted requirement %q", required)
 		}

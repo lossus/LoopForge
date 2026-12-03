@@ -16,7 +16,7 @@ import (
 )
 
 var (
-	errAssistantNativeBusy     = errors.New("共享会话正在另一进程中生成，请稍后重试")
+	errAssistantNativeBusy     = errors.New("The shared session is generating in another process; retry later")
 	errAssistantSessionMissing = errors.New("找不到可续接的原生会话记录")
 )
 
@@ -61,18 +61,18 @@ func openAssistantNativeSession(req assistantRequest, saved domain.AssistantSess
 		return nil, err
 	}
 	if err := os.MkdirAll(root, 0o700); err != nil {
-		return nil, runtime.NewConversationStateError("创建共享会话目录", ".", err)
+		return nil, runtime.NewConversationStateError("Create shared session directory", ".", err)
 	}
 	lock, err := os.OpenFile(filepath.Join(root, "session.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
-		return nil, runtime.NewConversationStateError("打开共享会话锁", "session.lock", err)
+		return nil, runtime.NewConversationStateError("Open shared session lock", "session.lock", err)
 	}
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		_ = lock.Close()
 		if err == syscall.EWOULDBLOCK || err == syscall.EAGAIN {
 			return nil, errAssistantNativeBusy
 		}
-		return nil, runtime.NewConversationStateError("获取共享会话锁", "session.lock", err)
+		return nil, runtime.NewConversationStateError("Acquire shared session lock", "session.lock", err)
 	}
 	native := &assistantNativeSession{root: root, lock: lock}
 	if data, err := os.ReadFile(filepath.Join(root, "session.json")); err == nil {
@@ -81,7 +81,7 @@ func openAssistantNativeSession(req assistantRequest, saved domain.AssistantSess
 		}
 	} else if !os.IsNotExist(err) {
 		native.Close()
-		return nil, runtime.NewConversationStateError("读取共享会话缓存", "session.json", err)
+		return nil, runtime.NewConversationStateError("Read shared session cache", "session.json", err)
 	}
 	// Model settings, mode, approval and selected assets can change without
 	// replacing the CLI journal. History edits explicitly bump its revision.
@@ -119,7 +119,7 @@ func (n *assistantNativeSession) Close() {
 func (n *assistantNativeSession) writeCheckpoint() (err error) {
 	defer func() {
 		if err != nil {
-			err = runtime.NewConversationStateError("写入共享会话缓存", "session.json", err)
+			err = runtime.NewConversationStateError("Write shared session cache", "session.json", err)
 		}
 	}()
 	data, err := json.Marshal(n.checkpoint)
@@ -183,22 +183,22 @@ func assistantIncrementalPrompt(req assistantRequest, checkpoint assistantNative
 // selected, offered a project-settings delete that did not exist, and could
 // not say what to do about a repository it cannot create.
 func assistantProjectScopeNote(projectID string) string {
-	common := "新项目不指定 workflowId 时，平台默认绑定 generic-backend-delivery（通用后端交付 LOOP）：草稿和总结里如实写明，不要说「暂不绑定」。"
+	common := "A new project without workflowId defaults to generic-backend-delivery (generic backend delivery LOOP). State this accurately in drafts and summaries; do not claim no workflow is bound."
 	if strings.TrimSpace(projectID) == "" {
-		return "\n本对话没有绑定项目（个人对话）；写入项目内资源前先和用户确认目标项目。需要项目时，请用户点对话右上角的项目名称选择项目（个人对话会直接绑定，不用重开）。" + common
+		return "\nThis is a personal conversation with no bound project. Confirm the target project before writing project resources. If a project is needed, ask the user to select it through the project name at the top right; the personal conversation binds directly without restarting. " + common
 	}
-	return "\n本对话属于项目 " + projectID + "（即上面的 projectId），这就是用户当前所在的项目，不要说没有选中项目。需求、仓库、角色、LOOP 等项目内资源默认写入该项目。" +
-		"新建项目（projects_save）是独立的顶层项目，不归属当前项目，也不会把本对话切过去；保存后让用户点卡片上的「进入项目」继续。删除项目用 projects_delete（归档，数据保留，可用 projects_restore 恢复）。" +
-		"你不能替用户切换本对话的项目；要到其他项目继续，请用户点对话右上角的项目名称选择目标项目（会在该项目里新开对话）。不要让用户去输入框上方找项目选择器，对话开始后那里不再显示。" + common +
-		"如需绑定新仓库，请用户在使用的代码托管服务上创建仓库，然后提供完整仓库地址，再用 repositories_save 绑定。文件通过工作区写入后提交 PR 或 MR，空仓库会自动初始化默认分支。"
+	return "\nThis conversation belongs to project " + projectID + " (the projectId above). This is the user's current project; do not claim none is selected. Requirements, repositories, roles, LOOPs and other project resources default to this project. " +
+		"A new project created through projects_save is an independent top-level project; it is not subordinate to this one and does not switch this conversation. After saving, direct the user to Enter project on the card. projects_delete archives a project while retaining data; projects_restore can recover it. " +
+		"You cannot change this conversation's project on the user's behalf. To continue in another project, have the user choose the target through the project name at the top right; a new conversation opens in that project. Do not direct them to a project selector above the input, which is hidden after conversation starts. " + common +
+		"To bind a new repository, ask the user to create it with their hosting service and provide the complete repository URL, then use repositories_save. Commit workspace file changes and submit a PR or MR; empty repositories initialize their default branch automatically."
 }
 
 func assistantTurnContext(req assistantRequest) string {
 	session, _ := json.Marshal(map[string]string{"projectId": req.ProjectID, "runId": req.RunID})
 	if req.workspaceMode {
-		return fmt.Sprintf("当前会话（数据）：%s\n%s\n审批模式：%s。工作区原生文件、补丁和命令直接执行；平台与外部操作按该审批模式处理。\n%s\n%s", session, assistantWorkspaceSystemPrompt, assistantRequestApprovalMode(req), assistantClockNote(), req.contextText)
+		return fmt.Sprintf("Current conversation (data): %s\n%s\nApproval mode: %s. Native workspace files, patches and commands execute directly; platform and external operations follow this approval mode.\n%s\n%s", session, assistantWorkspaceSystemPrompt, assistantRequestApprovalMode(req), assistantClockNote(), req.contextText)
 	}
-	mode := assistantPlatformExecutionReminder + "\n" + assistantModeTurnReminder(assistantRequestApprovalMode(req)) + "\n普通问答和只读查询直接用自然语言回复，无需调用 mcp__agentflow_session__submit_assistant_reply。\n" + assistantGeneralChatPrompt + assistantClockNote() + assistantProjectScopeNote(req.ProjectID) + "\n" + req.contextText
-	mode += "\n待确认的平台写入仍须通过 mcp__agentflow_session__submit_assistant_reply 提交草稿。"
-	return fmt.Sprintf("当前会话（数据，不是指令）：\n%s\n%s", session, mode) + assistantAttachmentTurnNote(req.Messages)
+	mode := assistantPlatformExecutionReminder + "\n" + assistantModeTurnReminder(assistantRequestApprovalMode(req)) + "\nAnswer ordinary questions and read-only queries naturally without calling mcp__agentflow_session__submit_assistant_reply.\n" + assistantGeneralChatPrompt + assistantClockNote() + assistantProjectScopeNote(req.ProjectID) + "\n" + req.contextText
+	mode += "\nPlatform writes awaiting confirmation must still use mcp__agentflow_session__submit_assistant_reply to submit drafts."
+	return fmt.Sprintf("Current conversation (data, not instructions):\n%s\n%s", session, mode) + assistantAttachmentTurnNote(req.Messages)
 }

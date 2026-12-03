@@ -641,6 +641,9 @@ exec sleep 30
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	e, id := checkpointFixture(t)
+	if err := e.repo.PutSandbox(domain.SandboxProfile{ID: repo.DefaultSandboxProfileID, Name: "Native browser test", Driver: domain.SandboxDriverNative}); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
 		_, _ = runtime.HandleBrowser(context.Background(), id, domain.BrowserRequest{Operation: "stop"})
 		_ = e.releaseRunEnvironment(id, true)

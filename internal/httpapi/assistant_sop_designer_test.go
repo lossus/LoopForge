@@ -74,15 +74,15 @@ func TestSOPDesignerConversationIsPrivateAndServerOwned(t *testing.T) {
 	}
 	first := calls()[0]
 	system, prompt := first.flag("--system-prompt"), first.prompt()
-	if !strings.Contains(system, "AI 编排助手") || strings.Contains(system, "workbench_workspace_open") {
+	if !strings.Contains(system, "AI orchestration assistant") || strings.Contains(system, "workbench_workspace_open") {
 		t.Fatalf("designer turn did not use its own system prompt: %s", system)
 	}
-	for _, want := range []string{"workbench-dev：开发工程师", `"id":"sop-a"`, "参考的已有 LOOP「参考流程」", "加一个评审节点"} {
+	for _, want := range []string{"workbench-dev：开发工程师", `"id":"sop-a"`, "Existing LOOP explicitly referenced by the user: \"参考流程\"", "加一个评审节点"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("designer prompt lacks %q:\n%s", want, prompt)
 		}
 	}
-	if !strings.Contains(prompt, "脚本共 500 字") {
+	if !strings.Contains(prompt, "Script of 500 characters") {
 		t.Fatalf("a long script reads as empty to the model:\n%s", prompt)
 	}
 	for _, unwanted := range []string{"当前是平台模式", "源码文件列表", "子 Agent", `"position"`, strings.Repeat("x", 500)} {
@@ -191,7 +191,7 @@ func TestSOPDesignerCatalogIsReadOnlyAndDraftOnly(t *testing.T) {
 	}
 	result, err := gw.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"建需求","drafts":[{"tool":"issues_save","body":{"projectId":"workbench","title":"x"}}]}`))
 	encoded, _ := json.Marshal(result)
-	if err != nil || result["isError"] != true || session.finished() || !strings.Contains(string(encoded), "只能提交 workflows_save") {
+	if err != nil || result["isError"] != true || session.finished() || !strings.Contains(string(encoded), "accepts only workflows_save") {
 		t.Fatalf("designer accepted a non-LOOP draft: %v %v", result, err)
 	}
 	result, err = gw.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"已搭好","drafts":[{"tool":"workflows_save","body":{"id":"workbench-delivery","projectId":"workbench","sandboxProfileId":"test-native","name":"交付","nodes":[],"edges":[]}}]}`))
@@ -224,7 +224,7 @@ func TestWorkflowDraftGraphWarnings(t *testing.T) {
 	}
 	bad := json.RawMessage(`{"nodes":[{"id":"a","name":"需求"},{"id":"b","name":"实现"},{"id":"b","name":"重复"},{"id":"c","name":"评审"}],"edges":[{"source":"a","target":"b"},{"source":"b","target":"c"},{"source":"c","target":"b"},{"source":"c","target":"c"},{"source":"a","target":"ghost"}]}`)
 	joined := strings.Join(workflowDraftGraphWarnings(bad), "\n")
-	for _, want := range []string{"节点 id b 重复", "评审 连向了自己", "需求 → ghost 指向不存在的节点", "流程里有环", "rejectTo"} {
+	for _, want := range []string{"节点 id b 重复", "评审 连向了自己", "需求 → ghost 指向nonexistent node", "流程里有环", "rejectTo"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("graph warnings lack %q:\n%s", want, joined)
 		}
@@ -319,22 +319,22 @@ func TestSOPDesignerOperationsEditTheCanvas(t *testing.T) {
 
 func TestSOPDesignerOperationErrorsAreActionable(t *testing.T) {
 	for ops, want := range map[string]string{
-		`[]`: "operations 为空",
-		`[{"op":"add_node","node":{"id":"plan","name":"x"}}]`:                                           "已存在",
-		`[{"op":"update_node","id":"ghost","set":{"name":"x"}}]`:                                        "ghost 不存在",
-		`[{"op":"update_node","id":"plan","set":{"id":"p2"}}]`:                                          "不能修改节点 id",
-		`[{"op":"add_edge","source":"plan","target":"ghost"}]`:                                          "不存在的节点",
-		`[{"op":"add_edge","source":"plan","target":"impl"}]`:                                           "已存在",
-		`[{"op":"remove_edge","source":"old","target":"plan"}]`:                                         "不存在",
-		`[{"op":"update_workflow","set":{"projectId":"other"}}]`:                                        "不能用 update_workflow",
-		`[{"op":"rename","id":"plan"}]`:                                                                 "未知操作",
-		`[{"op":"update_node","id":"impl","set":{"rejectTo":"plan"}},{"op":"remove_node","id":"plan"}]`: "第 2 个操作",
+		`[]`: "operations is empty",
+		`[{"op":"add_node","node":{"id":"plan","name":"x"}}]`:                                           "already exists",
+		`[{"op":"update_node","id":"ghost","set":{"name":"x"}}]`:                                        "ghost does not exist",
+		`[{"op":"update_node","id":"plan","set":{"id":"p2"}}]`:                                          "Node id cannot be changed",
+		`[{"op":"add_edge","source":"plan","target":"ghost"}]`:                                          "nonexistent node",
+		`[{"op":"add_edge","source":"plan","target":"impl"}]`:                                           "already exists",
+		`[{"op":"remove_edge","source":"old","target":"plan"}]`:                                         "does not exist",
+		`[{"op":"update_workflow","set":{"projectId":"other"}}]`:                                        "Cannot modify",
+		`[{"op":"rename","id":"plan"}]`:                                                                 "Unknown operation",
+		`[{"op":"update_node","id":"impl","set":{"rejectTo":"plan"}},{"op":"remove_node","id":"plan"}]`: "Operation 2",
 	} {
 		if _, err := expandDesignerOps(t, ops); err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("%s: err = %v, want %q", ops, err, want)
 		}
 	}
-	if _, err := expandSOPDesignerReply(json.RawMessage(`{"message":"x","drafts":[{"tool":"workflows_save","body":{"operations":[{"op":"remove_node","id":"a"}]}}]}`), nil); err == nil || !strings.Contains(err.Error(), "画布是空的") {
+	if _, err := expandSOPDesignerReply(json.RawMessage(`{"message":"x","drafts":[{"tool":"workflows_save","body":{"operations":[{"op":"remove_node","id":"a"}]}}]}`), nil); err == nil || !strings.Contains(err.Error(), "The canvas is empty") {
 		t.Fatalf("operations on an empty canvas: %v", err)
 	}
 }
@@ -361,7 +361,7 @@ func TestSOPDesignerTerminalAppliesOperations(t *testing.T) {
 	session := &AgentToolSession{Mode: AgentToolAssistant, Surface: assistantSurfaceSOPDesigner, ProjectID: "workbench", DesignerCanvas: json.RawMessage(designerOpsCanvas), ExpiresAt: time.Now().Add(time.Minute), Final: make(chan AgentTerminalResult, 1)}
 	result, err := gw.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"改","drafts":[{"tool":"workflows_save","body":{"operations":[{"op":"remove_node","id":"ghost"}]}}]}`))
 	encoded, _ := json.Marshal(result)
-	if err != nil || result["isError"] != true || session.finished() || !strings.Contains(string(encoded), "ghost 不存在") {
+	if err != nil || result["isError"] != true || session.finished() || !strings.Contains(string(encoded), "ghost does not exist") {
 		t.Fatalf("bad operation was not sent back: %s %v", encoded, err)
 	}
 	result, err = gw.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"加评审","drafts":[{"tool":"workflows_save","body":{"operations":[{"op":"add_node","node":{"id":"review","name":"评审","type":"approval"}},{"op":"add_edge","source":"impl","target":"review"}]}}]}`))
@@ -381,7 +381,7 @@ func TestSOPDesignerOmittedScriptIsRestored(t *testing.T) {
 	long := strings.Repeat("echo test; ", 60)
 	canvas := json.RawMessage(`{"id":"sop-a","projectId":"workbench","sandboxProfileId":"test-native","nodes":[{"id":"checks","name":"测试","type":"script","script":"` + long + `"}],"edges":[]}`)
 	compact := string(compactSOPDesignerWorkflow(canvas))
-	if !strings.Contains(compact, "脚本共 660 字") || strings.Contains(compact, "echo test") {
+	if !strings.Contains(compact, "Script of 660 characters") || strings.Contains(compact, "echo test") {
 		t.Fatalf("compact canvas = %s", compact)
 	}
 	marker := fmt.Sprintf(sopDesignerScriptOmitted, 660)
@@ -393,7 +393,7 @@ func TestSOPDesignerOmittedScriptIsRestored(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if strings.Contains(string(out), "已省略") || !strings.Contains(string(out), "echo test") {
+		if (strings.Contains(string(out), "omitted for brevity") || strings.Contains(string(out), "已省略")) || !strings.Contains(string(out), "echo test") {
 			t.Fatalf("%s: marker kept or script lost: %s", name, out)
 		}
 	}

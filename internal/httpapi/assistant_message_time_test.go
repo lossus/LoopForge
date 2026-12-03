@@ -128,13 +128,13 @@ func TestAssistantTurnContextStatesBeijingTimeAndProjectSwitching(t *testing.T) 
 	assistantNow = func() time.Time { return time.Date(2026, 11, 1, 6, 16, 0, 0, time.UTC) }
 	t.Cleanup(func() { assistantNow = old })
 	inProject := assistantTurnContext(assistantRequest{ProjectID: "skillhub"})
-	for _, want := range []string{"当前北京时间：2026-11-01 14:16（星期日）", "不要写 UTC", "+08:00", "右上角的项目名称", "不要让用户去输入框上方", "generic-backend-delivery", "不要说「暂不绑定」"} {
+	for _, want := range []string{"当前北京时间：2026-11-01 14:16（星期日）", "不要写 UTC", "+08:00", "project name at the top right", "Do not direct them to a project selector above the input", "generic-backend-delivery", "do not claim no workflow is bound"} {
 		if !strings.Contains(inProject, want) {
 			t.Errorf("project context missing %q", want)
 		}
 	}
 	personal := assistantTurnContext(assistantRequest{})
-	for _, want := range []string{"个人对话", "右上角的项目名称", "直接绑定", "当前北京时间"} {
+	for _, want := range []string{"personal conversation", "project name at the top right", "binds directly", "当前北京时间"} {
 		if !strings.Contains(personal, want) {
 			t.Errorf("personal context missing %q", want)
 		}
@@ -144,12 +144,12 @@ func TestAssistantTurnContextStatesBeijingTimeAndProjectSwitching(t *testing.T) 
 
 func TestSystemPromptRecommendsTheGenericSOPs(t *testing.T) {
 	prompt := assistantSystemPromptText()
-	for _, want := range []string{"generic-product-delivery", "generic-frontend-delivery", "generic-backend-delivery", "主动推荐"} {
+	for _, want := range []string{"generic-product-delivery", "generic-frontend-delivery", "generic-backend-delivery", "recommend the three built-in generic LOOPs"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt missing %q", want)
 		}
 	}
-	if !strings.Contains(prompt, "个人对话与项目对话都可直接打开工作区") || strings.Contains(prompt, "因而没有 workbench_workspace_open") {
+	if !strings.Contains(prompt, "Personal and project conversations may open workspaces directly") || strings.Contains(prompt, "therefore workbench_workspace_open is unavailable") {
 		t.Error("system prompt must support workspaces in personal conversations")
 	}
 }

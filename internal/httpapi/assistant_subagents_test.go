@@ -528,7 +528,7 @@ func TestRoleSubagentCannotSubmitTheReply(t *testing.T) {
 	if !strings.Contains(front, "disallowedTools:\n  - mcp__agentflow_session__submit_assistant_reply\n") {
 		t.Fatalf("frontmatter lacks the block:\n%s", front)
 	}
-	if !strings.Contains(file, "不要自己提交回复或草稿") {
+	if !strings.Contains(file, "do not submit replies or drafts yourself") {
 		t.Fatalf("notes lack the hand-back rule:\n%s", file)
 	}
 }

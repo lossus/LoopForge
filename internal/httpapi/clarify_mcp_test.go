@@ -214,7 +214,7 @@ func TestClarifyMCPInstructionsRequireTAPDComments(t *testing.T) {
 		ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "1010000000100000555", ExternalType: "story", ExternalURL: "https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"},
 	}
 	prompt := h.clarifyMCPInstructions(issue, user, false)
-	for _, want := range []string{"submit_clarification", "tapd__proxy_execute_tool", "comments_get", "stories_get", "Wiki（id=mcp-wiki-project-platform", "其他已安装的 HTTP MCP"} {
+	for _, want := range []string{"submit_clarification", "tapd__proxy_execute_tool", "comments_get", "stories_get", "Wiki（id=mcp-wiki-project-platform", "other installed HTTP MCP"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q:\n%s", want, prompt)
 		}
@@ -238,14 +238,14 @@ func TestClarifyMCPInstructionsRequireTAPDComments(t *testing.T) {
 		}
 	}
 	plainDraft := h.clarifyMCPInstructions(domain.Issue{ProjectID: "platform", Title: "纯新建"}, user, false)
-	if !strings.Contains(plainDraft, "尚未建单的需求草稿") || strings.Contains(plainDraft, "先静默读取原单和评论") {
+	if !strings.Contains(plainDraft, "requirement draft without an existing issue") || strings.Contains(plainDraft, "First silently read the original issue and comments") {
 		t.Fatalf("plain draft should not force TAPD fetch:\n%s", plainDraft)
 	}
 	resumed := h.clarifyMCPInstructions(issue, user, true)
-	if strings.Contains(resumed, "先静默读取原单和评论") {
+	if strings.Contains(resumed, "First silently read the original issue and comments") {
 		t.Fatalf("resumed clarify should not re-read TAPD:\n%s", resumed)
 	}
-	if !strings.Contains(resumed, "不要再重拉原单和评论") {
+	if !strings.Contains(resumed, "do not fetch the original issue or comments again") {
 		t.Fatalf("resumed clarify missing skip hint:\n%s", resumed)
 	}
 	native := h.clarifyMCPInstructionsFor(issue, user, false)
@@ -367,7 +367,7 @@ func TestDispatchClarifyMCPCallReadOnlyTAPD(t *testing.T) {
 	}
 	if _, err := h.dispatchClarifyMCPCall(asst, user, "platform", assistantMCPCall{
 		Server: "tapd-p", Tool: "comments_create", Arguments: map[string]any{"description": "nope"},
-	}, nil); err == nil || !strings.Contains(err.Error(), "只读") {
+	}, nil); err == nil || !strings.Contains(err.Error(), "read-only") {
 		t.Fatalf("write should be rejected: %v", err)
 	}
 }

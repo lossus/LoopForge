@@ -48,7 +48,7 @@ func TestSpaceAIPromptAndPureHelpers(t *testing.T) {
 			t.Errorf("prompt missing %q", want)
 		}
 	}
-	if got := h.aiPrompt(room, domain.RequirementSpace{ID: room.ID, ProjectID: room.ProjectID}, msg); !strings.Contains(got, "还没有关联需求") {
+	if got := h.aiPrompt(room, domain.RequirementSpace{ID: room.ID, ProjectID: room.ProjectID}, msg); !strings.Contains(got, "No requirement is linked") {
 		t.Fatal("unlinked requirement prompt missing")
 	}
 

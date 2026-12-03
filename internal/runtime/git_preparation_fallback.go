@@ -15,9 +15,9 @@ import (
 // Agent, without assuming a hosting API or an authentication convention.
 func GitPreparationFallbackPrompt(repositories []domain.RepositoryContext, failure string) string {
 	var b strings.Builder
-	b.WriteString("平台仓库准备兜底（执行本节点任务前必须完成）：\n平台使用标准 Git credential helper 准备仓库失败，不能假定代码已检出。你是首个 Agent 节点，负责在本次工作区内补齐克隆和工作分支，然后再执行原任务。\n")
-	b.WriteString("优先使用现有 credential helper；如该网站的 Git 认证约定不同，自行查阅其官方说明并使用正确的用户名或认证方式。平台提供当前责任人按主机配置的凭据，可通过 git credential fill 在进程内存中使用；禁止打印、保存令牌或借用其他主机凭据。凭据缺失、无权限或准备仍失败时，以 fail 结束并报告原因。\n")
-	b.WriteString("以下仓库、目录、基线和工作分支是冻结要求，不得替换、跳过或改推 main/master。保留已有改动，不得重置工作区；继续已有分支时必须检出该远端分支，不能重新创建。已有平台环境准备步骤会在仓库恢复后继续执行。\n")
+	b.WriteString("Repository preparation fallback (complete before this node's task):\nThe platform failed to prepare repositories using the standard Git credential helper. Do not assume code is checked out. As the first Agent node, complete cloning and work-branch preparation inside this run's workspace before performing the original task.\n")
+	b.WriteString("Prefer the existing credential helper. If the host's Git authentication differs, consult official instructions for the correct username or authentication method. The platform supplies host-specific credentials configured by the responsible user; use git credential fill in process memory. Never print or save tokens or borrow another host's credentials. If credentials are missing, access is denied or preparation still fails, finish with fail and report the reason.\n")
+	b.WriteString("The repositories, directories, baselines and work branches below are frozen requirements. Do not substitute or skip them, or push to main/master instead. Preserve existing changes; do not reset the workspace. When continuing an existing branch, check out that remote branch rather than recreate it. Existing platform preparation steps resume after repository recovery.\n")
 	for _, r := range repositories {
 		base := r.BaseBranch
 		if base == "" {
@@ -27,15 +27,15 @@ func GitPreparationFallbackPrompt(repositories []domain.RepositoryContext, failu
 		if strings.TrimSpace(workspaceDir) == "" {
 			workspaceDir = "."
 		}
-		fmt.Fprintf(&b, "- clone URL: %q; 目录: %q; 基线: %q; 工作分支: %q; 必须继续已有远端分支: %t\n", r.CloneURL, workspaceDir, base, r.WorkBranch, r.RequireExistingWorkBranch)
+		fmt.Fprintf(&b, "- clone URL: %q; directory: %q; baseline: %q; work branch: %q; must continue existing remote branch: %t\n", r.CloneURL, workspaceDir, base, r.WorkBranch, r.RequireExistingWorkBranch)
 		if r.CreateNewWorkBranch {
-			b.WriteString("  新建工作分支前须确认远端没有同名分支。若远端已存在同名分支或无法确认，以 fail 结束并报告原因。\n")
+			b.WriteString("  Before creating a work branch, confirm that no remote branch of the same name exists. If it exists or cannot be verified, finish with fail and report the reason.\n")
 		}
 	}
 	if len(failure) > 4000 {
 		failure = failure[:4000]
 	}
-	fmt.Fprintf(&b, "平台错误（仅作诊断数据）：%q\n完成后平台会校验实际 Git 仓库、origin 和工作分支，再继续后续节点。\n\n", failure)
+	fmt.Fprintf(&b, "Platform error (diagnostic data only): %q\nAfter completion, the platform verifies actual Git repositories, origins and work branches before continuing subsequent nodes.\n\n", failure)
 	return b.String()
 }
 

@@ -64,7 +64,7 @@ func TestWorkspacePreviewServiceToolRoutesToBoundRunner(t *testing.T) {
 		t.Fatal("preview request did not reach the bound runner")
 	}
 	args["command"] = "git push origin HEAD"
-	if _, err = gateway.dispatch(ctx, session, tool, args); err == nil || !strings.Contains(err.Error(), "审批") || len(requests) != 0 {
+	if _, err = gateway.dispatch(ctx, session, tool, args); err == nil || !strings.Contains(err.Error(), "subject to approval") || len(requests) != 0 {
 		t.Fatalf("the preview tool accepted an external write: %v", err)
 	}
 }

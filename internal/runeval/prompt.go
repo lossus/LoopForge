@@ -11,8 +11,8 @@ import (
 func BuildPrompt(policy domain.RunEvalPolicy, facts domain.RunEvalFacts) (system, user string) {
 	policy = domain.EffectiveRunEvalPolicy(policy)
 	var b strings.Builder
-	b.WriteString("你是 AgentFlow 的 LOOP Run 评测员。根据提供的结构化 facts 和压缩 trace digest，按平台规则给这次 run 打分，并给出可落地的改进建议。\n")
-	b.WriteString("只输出一个 JSON 对象，不要 Markdown。字段：\n")
+	b.WriteString("You are the AgentFlow LOOP run evaluator. Assess the run according to platform rules using supplied structured facts and compressed trace digest, and give actionable improvement recommendations.\n")
+	b.WriteString("Output exactly one JSON object, not Markdown. Fields:\n")
 	b.WriteString(`{"dimensions":{`)
 	for i, dim := range policy.Dimensions {
 		if i > 0 {
@@ -21,22 +21,22 @@ func BuildPrompt(policy domain.RunEvalPolicy, facts domain.RunEvalFacts) (system
 		b.WriteString(`"` + dim.ID + `":0`)
 	}
 	b.WriteString(`},"findings":[{"severity":"warn","dimension":"control","nodeId":"","ruleId":"","message":"","evidence":""}],"summary":"","recommendations":[]}` + "\n")
-	b.WriteString("规则：\n")
-	b.WriteString(fmt.Sprintf("- 准入线 %d 分。dimensions 每维填写 0-100 的整数，必须覆盖全部维度。总分由服务端按权重计算。\n", policy.Threshold))
-	b.WriteString("- findings 用中文，指向具体 nodeId 和 digest seq / event。severity 只能是 info/warn/error。\n")
-	b.WriteString("- summary 用简洁中文，先给本次运行的质量结论，再说明最影响结果的问题或后续动作。不要重复罗列所有分数。\n")
-	b.WriteString("- recommendations 可为空。每条包含中文 title（用一句话说清改什么）和 rationale（说明依据及原因）。title 不要用操作代码。\n")
-	b.WriteString("- 可回写建议必须给出真实 targetId 和完整修改内容。targetId 和 nodeId 从 facts 取值。缺少可执行修改时，只给 title、rationale 和相关 nodeId。\n")
-	b.WriteString("- 调整节点策略：target=workflow、action=update_node、nodeId、set，set 中只放要更新的 maxAttempts/maxReworks/onFailure/retryStrategy。\n")
-	b.WriteString("- 追加角色任务说明：target=agent、action=append_task_prompt、text，text 填写实际要追加的完整正文。\n")
-	b.WriteString("- 修改角色门禁：target=agent、action=upsert_gate、gate，gate 包含 id/name/mode/required 及适用的 stage/commands/executionScope/onFailure。移除门禁用 action=remove_gate 并给出 gate.id。\n")
-	b.WriteString("- 不要整份重写 LOOP 或角色，不要改边或删节点。\n")
-	b.WriteString("评分维度：\n")
+	b.WriteString("Rules:\n")
+	b.WriteString(fmt.Sprintf("- Admission threshold: %d points. Include every dimension with an integer from 0 to 100. The server calculates the weighted total.\n", policy.Threshold))
+	b.WriteString("- Write findings in English, referencing concrete nodeId and digest seq/event. severity must be info/warn/error.\n")
+	b.WriteString("- Write summary concisely in English. State the run quality conclusion first, then the issues or actions most relevant to the outcome. Do not repeat every score.\n")
+	b.WriteString("- recommendations may be empty. Each recommendation includes an English title describing the change in one sentence and rationale explaining its evidence and reason. Do not use operation codes as titles.\n")
+	b.WriteString("- A writeback recommendation requires the actual targetId and complete change content. Obtain targetId and nodeId from facts. If no actionable change is available, provide only title, rationale and relevant nodeId.\n")
+	b.WriteString("- Adjust node policy: target=workflow, action=update_node, nodeId and set. Include only updated maxAttempts/maxReworks/onFailure/retryStrategy in set.\n")
+	b.WriteString("- Append role task instructions: target=agent, action=append_task_prompt, text containing the complete text to append.\n")
+	b.WriteString("- Modify role gates: target=agent, action=upsert_gate, gate containing id/name/mode/required and applicable stage/commands/executionScope/onFailure. Remove a gate with action=remove_gate and gate.id.\n")
+	b.WriteString("- Do not rewrite an entire LOOP or role, modify edges or remove nodes.\n")
+	b.WriteString("Evaluation dimensions:\n")
 	for _, dim := range policy.Dimensions {
-		b.WriteString(fmt.Sprintf("- %s（%s，权重 %d）：%s\n", dim.ID, dim.Name, dim.Weight, dim.Question))
+		b.WriteString(fmt.Sprintf("- %s (%s, weight %d): %s\n", dim.ID, dim.Name, dim.Weight, dim.Question))
 	}
 	raw, _ := json.Marshal(facts)
-	return b.String(), "评测这次 LOOP run。facts=" + string(raw)
+	return b.String(), "Evaluate this LOOP run. facts=" + string(raw)
 }
 
 func ParseModelResult(raw string, policy domain.RunEvalPolicy) (domain.RunEvalResult, error) {

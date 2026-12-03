@@ -303,14 +303,14 @@ func TestAssistantPlatformFieldsAndModelCatalog(t *testing.T) {
 func TestAssistantPromptExplainsLargeResultsWithoutRestrictingSubAgents(t *testing.T) {
 	for _, mode := range []string{AssistantApprovalConfirm, AssistantApprovalAssisted, AssistantApprovalAuto} {
 		prompt := assistantSystemPromptForMode(mode)
-		for _, want := range []string{"CLI 原生命令工具", "fields=id,name,model", "ids（逗号分隔的 id）", "executor_models_list"} {
+		for _, want := range []string{"native CLI command tools", "fields=id,name,model", "comma-separated ids", "executor_models_list"} {
 			if !strings.Contains(prompt, want) {
 				t.Fatalf("mode %s prompt lacks %q", mode, want)
 			}
 		}
 		// Sub-agent prose is filtered out of the reply by parent_tool_use_id, so
 		// the prompt must not discourage delegating to sub-agents.
-		if strings.Contains(prompt, "子代理") {
+		if strings.Contains(prompt, "Do not delegate to sub-agents") {
 			t.Fatalf("mode %s prompt must not restrict sub-agents", mode)
 		}
 	}

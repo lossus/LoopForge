@@ -98,21 +98,21 @@ func expandSOPDesignerReply(raw, canvas json.RawMessage) (json.RawMessage, error
 
 func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.RawMessage, rawOps json.RawMessage) (json.RawMessage, error) {
 	if len(bytes.TrimSpace(canvas)) == 0 {
-		return nil, fmt.Errorf("画布是空的，没有可修改的流程：请在 body 里提交完整的 name、description、nodes、edges，不要用 operations")
+		return nil, fmt.Errorf("The canvas is empty; no existing workflow can be modified. Submit complete name, description, nodes and edges in body, not operations.")
 	}
 	var ops []sopDesignerOperation
 	if err := json.Unmarshal(rawOps, &ops); err != nil {
-		return nil, fmt.Errorf("operations 必须是操作对象数组：%v", err)
+		return nil, fmt.Errorf("operations must be an array of operation objects: %v", err)
 	}
 	if len(ops) == 0 {
-		return nil, fmt.Errorf("operations 为空：没有要改的地方时直接用自然语言回答，不要提交草稿")
+		return nil, fmt.Errorf("operations is empty. If no changes are needed, answer naturally without submitting a draft.")
 	}
 	if len(ops) > sopDesignerOperationLimit {
-		return nil, fmt.Errorf("一次最多 %d 个操作", sopDesignerOperationLimit)
+		return nil, fmt.Errorf("At most %d operations per request", sopDesignerOperationLimit)
 	}
 	var wf map[string]any
 	if err := json.Unmarshal(canvas, &wf); err != nil || wf == nil {
-		return nil, fmt.Errorf("画布数据无效")
+		return nil, fmt.Errorf("Invalid canvas data")
 	}
 	nodes := sopDesignerObjects(wf["nodes"])
 	edges := sopDesignerObjects(wf["edges"])
@@ -137,21 +137,21 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 	}
 	for n, op := range ops {
 		fail := func(format string, args ...any) error {
-			return fmt.Errorf("第 %d 个操作（%s）：%s", n+1, op.Op, fmt.Sprintf(format, args...))
+			return fmt.Errorf("Operation %d (%s): %s", n+1, op.Op, fmt.Sprintf(format, args...))
 		}
 		op.ID, op.Source, op.Target = strings.TrimSpace(op.ID), strings.TrimSpace(op.Source), strings.TrimSpace(op.Target)
 		switch strings.TrimSpace(op.Op) {
 		case "add_node":
 			if op.Node == nil {
-				return nil, fail("缺少 node")
+				return nil, fail("Missing node")
 			}
 			id, _ := op.Node["id"].(string)
 			id = strings.TrimSpace(id)
 			if id == "" {
-				return nil, fail("node.id 不能为空")
+				return nil, fail("node.id must not be empty")
 			}
 			if indexOf(id) >= 0 {
-				return nil, fail("节点 %s 已存在，修改已有节点用 update_node", id)
+				return nil, fail("Node %s already exists; use update_node to modify it", id)
 			}
 			node := map[string]any{}
 			for k, v := range op.Node {
@@ -167,15 +167,15 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 		case "update_node":
 			at := indexOf(op.ID)
 			if at < 0 {
-				return nil, fail("节点 %s 不存在", op.ID)
+				return nil, fail("Node %s does not exist", op.ID)
 			}
 			if len(op.Set) == 0 {
-				return nil, fail("set 为空")
+				return nil, fail("set is empty")
 			}
 			for k, v := range op.Set {
 				switch k {
 				case "id":
-					return nil, fail("不能修改节点 id；需要换 id 时先 remove_node 再 add_node")
+					return nil, fail("Node id cannot be changed; to replace an id, use remove_node then add_node")
 				case "position":
 					continue
 				}
@@ -188,11 +188,11 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 		case "remove_node":
 			at := indexOf(op.ID)
 			if at < 0 {
-				return nil, fail("节点 %s 不存在", op.ID)
+				return nil, fail("Node %s does not exist", op.ID)
 			}
 			for _, node := range nodes {
 				if reject, _ := node["rejectTo"].(string); reject == op.ID && node["id"] != op.ID {
-					return nil, fail("节点 %v 的打回目标是 %s，先用 update_node 修改它的 rejectTo", node["id"], op.ID)
+					return nil, fail("Node %v has rework target %s; first change its rejectTo with update_node", node["id"], op.ID)
 				}
 			}
 			nodes = append(nodes[:at], nodes[at+1:]...)
@@ -205,13 +205,13 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 			edges = kept
 		case "add_edge":
 			if indexOf(op.Source) < 0 || indexOf(op.Target) < 0 {
-				return nil, fail("连线 %s → %s 指向不存在的节点", op.Source, op.Target)
+				return nil, fail("Edge %s -> %s references a nonexistent node", op.Source, op.Target)
 			}
 			if op.Source == op.Target {
-				return nil, fail("节点不能连向自己")
+				return nil, fail("A node cannot point to itself")
 			}
 			if edgeIndex(sopDesignerOperation{Source: op.Source, Target: op.Target}) >= 0 {
-				return nil, fail("连线 %s → %s 已存在", op.Source, op.Target)
+				return nil, fail("Edge %s -> %s already exists", op.Source, op.Target)
 			}
 			when := strings.TrimSpace(op.When)
 			if when == "" {
@@ -221,17 +221,17 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 		case "remove_edge":
 			at := edgeIndex(op)
 			if at < 0 {
-				return nil, fail("连线 %s → %s 不存在", op.Source, op.Target)
+				return nil, fail("Edge %s -> %s does not exist", op.Source, op.Target)
 			}
 			edges = append(edges[:at], edges[at+1:]...)
 		case "update_workflow":
 			if len(op.Set) == 0 {
-				return nil, fail("set 为空")
+				return nil, fail("set is empty")
 			}
 			for k, v := range op.Set {
 				switch k {
 				case "id", "projectId", "nodes", "edges", "revision", "version", "status", "shared":
-					return nil, fail("不能用 update_workflow 修改 %s", k)
+					return nil, fail("Cannot modify %s using update_workflow", k)
 				}
 				if v == nil {
 					delete(wf, k)
@@ -240,7 +240,7 @@ func applySOPDesignerOperations(canvas json.RawMessage, body map[string]json.Raw
 				}
 			}
 		default:
-			return nil, fail("未知操作，可用 add_node、update_node、remove_node、add_edge、remove_edge、update_workflow")
+			return nil, fail("Unknown operation; use add_node, update_node, remove_node, add_edge, remove_edge or update_workflow")
 		}
 	}
 	wf["nodes"], wf["edges"] = nodes, edges
@@ -362,5 +362,5 @@ func restoreSOPDesignerScripts(body, canvas json.RawMessage) (json.RawMessage, b
 }
 
 func sopDesignerOmittedScript(script string) bool {
-	return strings.HasPrefix(script, "（脚本共 ") && strings.Contains(script, "已省略")
+	return (strings.HasPrefix(script, "(Script of ") && strings.Contains(script, "characters omitted for brevity")) || (strings.HasPrefix(script, "（脚本共 ") && strings.Contains(script, "已省略"))
 }

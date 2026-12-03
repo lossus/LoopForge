@@ -178,7 +178,7 @@ func TestWorkspaceOpenBindsSOPChildAndPreservesAcrossConversationDelete(t *testi
 	// Rejects foreign project, historical group, another chat's private workspace, missing run, conflicting sandbox, task session switch.
 	for _, id := range []string{"missing-run", foreignSOP.ID} {
 		_, err := gateway.openConversationWorkspace(context.Background(), s, map[string]any{"workspaceRunId": id})
-		if err == nil || err.Error() != "工作区或运行 "+id+" 不存在或不属于当前项目" {
+		if err == nil || err.Error() != "Workspace or run "+id+" does not exist or does not belong to the current project" {
 			t.Fatalf("missing/foreign run %s error = %v", id, err)
 		}
 	}
@@ -356,7 +356,7 @@ func TestWorkspaceOpenBorrowedSOPMachineMismatchAndFailureRollback(t *testing.T)
 	// Runner A vs Cloud conversation.
 	sCloud := &AgentToolSession{Mode: AgentToolAssistant, ProjectID: "workbench", UserID: owner.ID, User: owner, ChatSessionID: "chat-cloud", ChatOwnerID: owner.ID}
 	_, err := gateway.openConversationWorkspace(context.Background(), sCloud, map[string]any{"workspaceRunId": sopOnA.ID})
-	if err == nil || !strings.Contains(err.Error(), "runner-a") || !strings.Contains(err.Error(), "不在同一执行机器") {
+	if err == nil || !strings.Contains(err.Error(), "runner-a") || !strings.Contains(err.Error(), "not the same execution machine") {
 		t.Fatalf("expected honest machine mismatch error, got: %v", err)
 	}
 
@@ -369,7 +369,7 @@ func TestWorkspaceOpenBorrowedSOPMachineMismatchAndFailureRollback(t *testing.T)
 
 	// Local driver refused cleanly.
 	_, err = gateway.openConversationWorkspace(context.Background(), sCloud, map[string]any{"workspaceRunId": sopLocal.ID})
-	if err == nil || !strings.Contains(err.Error(), "Docker 或 native") {
+	if err == nil || !strings.Contains(err.Error(), "Docker or native") {
 		t.Fatalf("expected sandbox driver refusal, got: %v", err)
 	}
 

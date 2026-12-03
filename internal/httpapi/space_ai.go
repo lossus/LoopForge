@@ -21,7 +21,7 @@ const spaceAIAuthor = "LoopForge AI"
 
 // spaceDeliverablePrompt tells the model that this page is viewed in a
 // browser on a cloud host: a filesystem path is not a deliverable.
-const spaceDeliverablePrompt = "用户在云端网页里看这个会话，看不到服务器上的文件。页面、PPT、图片和文档必须调用 workbench_publish_artifact，把内容本身传进去，不要回复 /tmp、/data、/home 这类路径。可交互页面用 kind=prototype、format=html；幻灯片用 kind=ppt、format=markdown，每页之间用单独一行 --- 分隔；图片用 imageBase64（png、jpeg、gif 或 webp 的 base64 或 data URL）；已经公开的 https 页面用 kind=browser 和 url。发布后只告诉用户标题，侧边栏会打开。"
+const spaceDeliverablePrompt = "The user views this conversation in the cloud web interface and cannot access server files. Publish pages, slides, images and documents with workbench_publish_artifact, passing the content itself rather than /tmp, /data or /home paths. Use kind=prototype and format=html for interactive pages; kind=ppt and format=markdown for slides separated by a line containing ---; imageBase64 for png, jpeg, gif or webp base64 or data URLs; kind=browser with url for already public HTTPS pages. After publishing, tell the user the title; the sidebar opens."
 
 func withSpaceDeliverable(req assistantRequest, prompt string) string {
 	if strings.TrimSpace(req.SpaceID) == "" {
@@ -127,20 +127,20 @@ func (h *spacesHandlers) askAI(c *gin.Context, room domain.ChatRoom, space domai
 // same requirement, artifacts, LOOPs and recent discussion the members see.
 func (h *spacesHandlers) aiPrompt(room domain.ChatRoom, space domain.RequirementSpace, msg domain.ChatMessage) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "你是会话「%s」里的 AI 协作者。回答要具体、简洁，用中文；不确定就直说。\n", room.Name)
+	fmt.Fprintf(&b, "You are the AI collaborator in conversation \"%s\". Be concrete and concise, use the user's request language (English if unclear), and state uncertainty.\n", room.Name)
 	if req := h.requirementOf(space); req != nil {
-		fmt.Fprintf(&b, "\n这个会话关联了平台需求 #%d「%s」，状态 %s，优先级 %s。\n", req.Number, req.Title, req.Status, req.Priority)
+		fmt.Fprintf(&b, "\nThis conversation is linked to platform requirement #%d \"%s\", status %s, priority %s.\n", req.Number, req.Title, req.Status, req.Priority)
 		if issue, ok := h.repo.Issue(req.ID); ok && issue.Description != "" {
-			fmt.Fprintf(&b, "需求描述：\n%s\n", roomTrim(issue.Description, 2000))
+			fmt.Fprintf(&b, "Requirement description:\n%s\n", roomTrim(issue.Description, 2000))
 		}
 	} else {
-		b.WriteString("\n这个会话还没有关联需求。用户想正式推进时，建议 TA 点右侧「建需求」或输入 /建需求，不要替 TA 决定。\n")
+		b.WriteString("\nNo requirement is linked. If the user wants formal delivery, suggest using Create requirement on the right or the /建需求 command. Do not decide for them.\n")
 	}
 	if space.Summary != "" {
-		fmt.Fprintf(&b, "\n会话描述：\n%s\n", roomTrim(space.Summary, 2000))
+		fmt.Fprintf(&b, "\nConversation description:\n%s\n", roomTrim(space.Summary, 2000))
 	}
 	if members := h.repo.SpaceMembers(room.ID); len(members) > 0 {
-		b.WriteString("\n成员：")
+		b.WriteString("\nMembers: ")
 		for i, m := range members {
 			if i > 0 {
 				b.WriteString("、")
@@ -153,7 +153,7 @@ func (h *spacesHandlers) aiPrompt(room domain.ChatRoom, space domain.Requirement
 		b.WriteString("\n")
 	}
 	if arts := h.repo.SpaceArtifacts(room.ID); len(arts) > 0 {
-		b.WriteString("\n产物：\n")
+		b.WriteString("\nArtifacts:\n")
 		for _, a := range arts {
 			fmt.Fprintf(&b, "- [%s] %s v%d", a.Kind, a.Title, a.Version)
 			if a.Summary != "" {
@@ -180,7 +180,7 @@ func (h *spacesHandlers) aiPrompt(room domain.ChatRoom, space domain.Requirement
 		}
 	}
 	history := h.repo.TimelineMessages(room.ID, msg.ThreadID, 30)
-	b.WriteString("\n最近的对话：\n")
+	b.WriteString("\nRecent conversation:\n")
 	for _, m := range history {
 		if m.ID == msg.ID || (m.Kind != "text" && m.Kind != domain.ChatKindAI && m.Kind != domain.ChatKindMilestone && m.Kind != domain.ChatKindDecision) {
 			continue
@@ -190,7 +190,7 @@ func (h *spacesHandlers) aiPrompt(room domain.ChatRoom, space domain.Requirement
 		}
 		fmt.Fprintf(&b, "%s：%s%s\n", m.Author, roomTrim(m.Body, 600), attachmentNote(m.Attachments))
 	}
-	fmt.Fprintf(&b, "\n现在 %s 对你说：\n%s%s\n\n%s", msg.Author, msg.Body, attachmentNote(msg.Attachments), spaceDeliverablePrompt)
+	fmt.Fprintf(&b, "\n%s now says:\n%s%s\n\n%s", msg.Author, msg.Body, attachmentNote(msg.Attachments), spaceDeliverablePrompt)
 	return b.String()
 }
 

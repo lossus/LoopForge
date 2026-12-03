@@ -37,12 +37,12 @@ func (p RunEvalPolicy) IsZero() bool {
 
 func DefaultRunEvalPolicy() RunEvalPolicy {
 	return RunEvalPolicy{Enabled: true, Version: RunEvalPolicyVersion, Threshold: 70, Dimensions: []RunEvalDimension{
-		{ID: "control", Name: "控制流健康", Question: "节点是否多次循环、返工或 A→B→A 打回？attempt/rework 是否超过节点上限？", Weight: 25},
-		{ID: "latency", Name: "耗时与等待", Question: "单节点是否占了大部分执行时间？墙钟是否远大于实际执行（空转/排队）？", Weight: 20},
-		{ID: "tools", Name: "工具浪费", Question: "是否有同工具连续失败、重复 Read/Grep 无进展、或无产物的空转调用？", Weight: 20},
-		{ID: "tokens", Name: "Token 效率", Question: "Token 是否集中在单一节点？缓存命中是否过低且输入很大？", Weight: 15},
-		{ID: "recovery", Name: "错误恢复", Question: "相同错误是否反复出现？门禁是否多次失败才过？失败后有没有有效变化？", Weight: 10},
-		{ID: "delivery", Name: "交付完整", Question: "终态是否成功？预期产物和 verification/delivery 信号是否齐全？", Weight: 10},
+		{ID: "control", Name: "Control-flow health", Question: "Do nodes loop or rework repeatedly, including A→B→A rejections? Does attempt/rework exceed node limits?", Weight: 25},
+		{ID: "latency", Name: "Runtime and waiting", Question: "Does one node consume most execution time? Is wall time much larger than actual execution time because of idle time or queuing?", Weight: 20},
+		{ID: "tools", Name: "Tool waste", Question: "Are there repeated failures of the same tool, repeated Read/Grep without progress, or idle calls producing no artifacts?", Weight: 20},
+		{ID: "tokens", Name: "Token efficiency", Question: "Are tokens concentrated in one node? Are cache hits low while inputs are large?", Weight: 15},
+		{ID: "recovery", Name: "Error recovery", Question: "Does the same error recur? Do gates fail repeatedly before passing? Is there an effective change after failure?", Weight: 10},
+		{ID: "delivery", Name: "Delivery completeness", Question: "Is the terminal state successful? Are expected artifacts and verification/delivery signals complete?", Weight: 10},
 	}}
 }
 

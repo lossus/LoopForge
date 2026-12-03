@@ -128,11 +128,11 @@ func TestAgentToolMCPProtocolAndSecurity(t *testing.T) {
 	}
 
 	status, body = call(session.Token, `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"submit_clarification","arguments":{"summary":"ready now","questions":[],"ready":true}}}`)
-	if status != http.StatusOK || !strings.Contains(body, "提交成功") {
+	if status != http.StatusOK || !strings.Contains(body, "Submission successful") {
 		t.Fatalf("submit: %d %s", status, body)
 	}
 	status, body = call(session.Token, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"tapd__stories_get","arguments":{}}}`)
-	if status != http.StatusOK || !strings.Contains(body, "终态已提交") {
+	if status != http.StatusOK || !strings.Contains(body, "A terminal result has already been submitted") {
 		t.Fatalf("post-terminal call: %d %s", status, body)
 	}
 	got, ok := session.takeFinal()
